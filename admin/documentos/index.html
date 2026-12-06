@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentos da Marinha | Painel Rei dos Mares</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/documentos/sidmar.css">
+<link rel="stylesheet" href="/admin/documentos/leitor.css">
+<style>
+  body{margin:0;background:#f3f6f9;font-family:'Montserrat',system-ui,sans-serif}
+  .rdm-topo{background:#06123a;color:#fff;position:sticky;top:0;z-index:30}
+  .rdm-topo .in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .rdm-marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;line-height:1.05}
+  .rdm-marca img{width:44px;height:auto}
+  .rdm-marca small{display:block;font-weight:700;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:#8cc8ff}
+  .rdm-acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rdm-btn{font:inherit;font-weight:700;font-size:.82rem;border-radius:999px;padding:.5em 1em;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;text-decoration:none}
+  .rdm-btn:hover{background:rgba(255,255,255,.1)}
+  .rdm-nuvem{font-size:.78rem;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:#cfe3ff}
+  .rdm-nuvem.ok{background:rgba(74,222,128,.18);color:#bbf7d0}
+  .rdm-nuvem.salvando{background:rgba(250,204,21,.18);color:#fde68a}
+  .rdm-nuvem.erro{background:rgba(248,113,113,.22);color:#fecaca}
+  #rdm-carregando{max-width:640px;margin:60px auto;text-align:center;color:#334155}
+  #sidmar-app{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
+  @media print{.rdm-topo,.rdm-leitor{display:none!important}}
+</style>
+</head>
+<body>
+<div class="rdm-topo"><div class="in">
+  <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Documentos da Marinha</small></span></a>
+  <div class="rdm-acoes">
+    <span class="rdm-nuvem" id="rdmNuvem">Conectando…</span>
+    <button class="rdm-btn" id="rdmAlunos" title="Cria no cadastro de clientes os alunos que se cadastraram no site">Trazer alunos do site</button>
+    <a class="rdm-btn" href="/admin/">← Painel</a>
+  </div>
+</div></div>
+<div id="rdm-carregando">Carregando os cadastros da escola…</div>
+<div id="rdm-app" hidden>
+<div id="sidmar-app">
+<header><h1>Documentos da Marinha · Rei dos Mares</h1><p>Moto aquática (NORMAM-212), esporte e recreio (NORMAM-211) e atestados de treinamento. Os cadastros ficam salvos no sistema da escola e todos os administradores veem os mesmos dados.</p></header>
+<div id="app">
+<nav><button data-go="cli" class="on">Clientes</button><button data-go="rep">Representante Legal</button><button data-go="cad">Cadastro</button><button data-go="atd">Atendimento</button><button data-go="tre211">Atestado · NORMAM-211</button><button data-go="tre212">Atestado · NORMAM-212</button><span class="nav-spacer"></span><button type="button" class="help-btn" data-help>？ Modo de Uso</button></nav>
+<section class="sec" id="cli"></section>
+<section class="sec" id="rep" hidden></section>
+<section class="sec" id="cad" hidden></section>
+<section class="sec" id="atd" hidden></section>
+<section class="sec" id="tre211" hidden></section>
+<section class="sec" id="tre212" hidden></section>
+</div>
+<div id="view"><div class="bar"><button id="volta">← Voltar ao atendimento</button><button class="p" onclick="print()">Imprimir / Salvar PDF</button><span>Na janela de impressão, escolha a impressora ou “Salvar como PDF”.</span></div><div class="sheet" id="sheet"></div></div>
+<div id="modal"></div><input type="file" id="fImp" accept=".csv,text/csv" hidden><input type="file" id="fRepImp" accept=".json,application/json" hidden>
+
+</div>
+
+<script type="module">
+// =========================================================
+// Carrega os dados do Firestore, troca o "localStorage" do SIDMAR
+// por um armazenamento compartilhado (SIDLS) e só então inicia o sistema.
+// Cada cliente vira um documento em sidmar_clientes/{id}.
+// =========================================================
+import {
+  configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, writeBatch, serverTimestamp
+} from '/assets/js/firebase.js';
+
+const nuvem = document.getElementById('rdmNuvem');
+const status = (t, c = '') => { nuvem.textContent = t; nuvem.className = 'rdm-nuvem ' + c; };
+const SO_LOCAL = k => k === 'nmdb1_undo' || k === 'nmdb1_backup' || k.startsWith('nmdb1_ilegivel');
+const CHAVE_DB = 'nmdb1';
+
+const mem = new Map();          // valores em memória (o SIDMAR lê daqui)
+let salvoClientes = new Map();  // id -> json já gravado (para gravar só o que mudou)
+let pendentes = new Set(), timer = null, gravando = false;
+
+// Substituto do localStorage usado pelo SIDMAR
+window.SIDLS = {
+  getItem(k) { if (SO_LOCAL(k)) { try { return localStorage.getItem('rdm_' + k); } catch { return null; } } return mem.has(k) ? mem.get(k) : null; },
+  setItem(k, v) {
+    v = String(v);
+    if (SO_LOCAL(k)) { try { localStorage.setItem('rdm_' + k, v); } catch {} return; }
+    mem.set(k, v); pendentes.add(k); agendar();
+  },
+  removeItem(k) { if (SO_LOCAL(k)) { try { localStorage.removeItem('rdm_' + k); } catch {} return; } mem.delete(k); pendentes.add(k); agendar(); },
+};
+
+function agendar() { status('Salvando…', 'salvando'); clearTimeout(timer); timer = setTimeout(gravar, 700); }
+
+async function gravar() {
+  if (gravando) return agendar();
+  gravando = true;
+  const chaves = [...pendentes]; pendentes.clear();
+  try {
+    for (const k of chaves) {
+      if (k === CHAVE_DB) await gravarClientes(mem.get(k));
+      else await setDoc(doc(db, 'sidmar', 'kv'), { [k.replace(/[^\w-]/g, '_')]: mem.has(k) ? mem.get(k) : null, atualizadoEm: serverTimestamp() }, { merge: true });
+    }
+    status('Salvo na nuvem ✓', 'ok');
+  } catch (e) {
+    console.error(e); chaves.forEach(k => pendentes.add(k));
+    status('Erro ao salvar. Tentando de novo…', 'erro'); setTimeout(gravar, 4000);
+  } finally { gravando = false; }
+}
+
+async function gravarClientes(json) {
+  if (!json) return;
+  const dbObj = JSON.parse(json);
+  const atuais = new Map((dbObj.clients || []).map(c => [c.id, JSON.stringify(c)]));
+  const ops = [];
+  atuais.forEach((j, id) => { if (salvoClientes.get(id) !== j) ops.push(['set', id, j]); });
+  salvoClientes.forEach((_, id) => { if (!atuais.has(id)) ops.push(['del', id]); });
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = writeBatch(db);
+    ops.slice(i, i + 400).forEach(([op, id, j]) => {
+      const ref = doc(db, 'sidmar_clientes', String(id));
+      if (op === 'set') { const c = JSON.parse(j); b.set(ref, { json: j, nome: c.p?.nome || '', cpf: c.p?.cpf || '', atualizado: c.atualizado || '' }); }
+      else b.delete(ref);
+    });
+    await b.commit();
+  }
+  const { clients, ...resto } = dbObj;
+  await setDoc(doc(db, 'sidmar', 'meta'), { json: JSON.stringify(resto) }, { merge: true });
+  salvoClientes = atuais;
+}
+
+// grava o que estiver pendente antes de sair
+addEventListener('beforeunload', e => { if (pendentes.size || gravando) { gravar(); e.preventDefault(); e.returnValue = ''; } });
+
+async function carregar() {
+  const [cs, meta, kv] = await Promise.all([getDocs(collection(db, 'sidmar_clientes')), getDoc(doc(db, 'sidmar', 'meta')), getDoc(doc(db, 'sidmar', 'kv'))]);
+  const clients = cs.docs.map(d => { try { return JSON.parse(d.data().json); } catch { return null; } }).filter(Boolean);
+  salvoClientes = new Map(clients.map(c => [c.id, JSON.stringify(c)]));
+  let resto = { v: 1 };
+  try { if (meta.exists()) resto = { ...resto, ...JSON.parse(meta.data().json || '{}') }; } catch {}
+  mem.set(CHAVE_DB, JSON.stringify({ ...resto, clients }));
+  if (kv.exists()) Object.entries(kv.data()).forEach(([k, v]) => { if (k !== 'atualizadoEm' && typeof v === 'string') mem.set(k, v); });
+}
+
+function iniciarSidmar() {
+  return new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = '/admin/documentos/sidmar.js?v=1';
+    s.onload = ok; s.onerror = falha;
+    document.body.appendChild(s);
+  });
+}
+
+if (!configurado) { document.getElementById('rdm-carregando').textContent = 'Firebase não configurado.'; }
+else onAuthStateChanged(auth, async u => {
+  if (!u) return location.replace('/admin/');
+  const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
+  if (!ad?.exists()) return location.replace('/admin/');
+  try {
+    await carregar();
+    document.getElementById('rdm-carregando').hidden = true;
+    document.getElementById('rdm-app').hidden = false;
+    await iniciarSidmar();
+    status('Salvo na nuvem ✓', 'ok');
+    const { iniciarLeitor } = await import('/admin/documentos/leitor.js?v=1');
+    iniciarLeitor();
+    ligarAlunosDoSite();
+  } catch (e) {
+    console.error(e);
+    document.getElementById('rdm-carregando').innerHTML = 'Não foi possível carregar os cadastros (' + (e.code || e.message) + '). Recarregue a página.';
+    status('Sem conexão', 'erro');
+  }
+});
+
+// Cria no cadastro de clientes os alunos do site que ainda não estão lá (compara e-mail e telefone)
+function ligarAlunosDoSite() {
+  document.getElementById('rdmAlunos').onclick = async () => {
+    try {
+      const us = await getDocs(collection(db, 'usuarios'));
+      const banco = JSON.parse(SIDLS.getItem(CHAVE_DB) || '{"clients":[]}');
+      const dig = s => String(s || '').replace(/\D/g, '');
+      const emails = new Set(banco.clients.map(c => String(c.p?.email || '').toLowerCase()).filter(Boolean));
+      const tels = new Set(banco.clients.flatMap(c => [dig(c.p?.tel), dig(c.p?.cel)]).filter(t => t.length >= 10));
+      let novos = 0; const agora = new Date().toISOString();
+      us.docs.forEach(d => {
+        const u = d.data(); const em = String(u.email || '').toLowerCase();
+        if (!u.nome || em.endsWith('@reidosmares.com.br')) return; // ignora contas do painel
+        if ((em && emails.has(em)) || (dig(u.telefone).length >= 10 && tels.has(dig(u.telefone)))) return;
+        banco.clients.push({ id: 'site-' + d.id, criado: agora, atualizado: agora,
+          p: { nome: String(u.nome).toUpperCase(), email: u.email || '', cel: u.telefone || '', nac: 'BRASILEIRO(A)', uf: 'PR', orgao: 'SSP PR' },
+          s: { '212': {}, '211': {} }, equip: { '212': [], '211': [] } });
+        novos++;
+      });
+      if (!novos) return alert('Todos os alunos do site já estão no cadastro de clientes.');
+      if (!confirm(`Encontrei ${novos} aluno(s) do site que ainda não estão no cadastro. Adicionar agora?`)) return;
+      SIDLS.setItem(CHAVE_DB, JSON.stringify(banco));
+      alert(`${novos} aluno(s) adicionados. A página vai recarregar para mostrar a lista atualizada.`);
+      await gravar(); location.reload();
+    } catch (e) { alert('Não foi possível trazer os alunos: ' + (e.code || e.message)); }
+  };
+}
+</script>
+</body>
+</html>

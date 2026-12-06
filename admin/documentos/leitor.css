@@ -1,0 +1,27 @@
+/* Painel "Preencher lendo documentos" dentro do SIDMAR */
+.rdm-leitor{margin:10px 0 16px;border:1.5px solid #bcd3ff;border-radius:14px;background:#f4f8ff;font-family:'Montserrat',system-ui,sans-serif}
+.rdm-leitor summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;color:#0b2a7a}
+.rdm-leitor summary span{font-size:.82rem;color:#5b6b7c}
+.rdm-leitor-corpo{padding:0 16px 16px}
+.rdm-zona{display:block;border:2px dashed #8cb4f5;border-radius:12px;padding:18px;text-align:center;background:#fff;cursor:pointer;color:#14317d;transition:background .15s,border-color .15s}
+.rdm-zona:hover,.rdm-zona.sobre{background:#eaf2ff;border-color:#1f56d6}
+.rdm-zona small{display:block;margin-top:6px;color:#5b6b7c;font-size:.78rem}
+.rdm-res{background:#fff;border:1px solid #d9e2ea;border-radius:12px;padding:12px;margin-top:12px}
+.rdm-res-topo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.rdm-res-topo b{flex:1;min-width:140px;font-size:.88rem;word-break:break-all}
+.rdm-res-topo select{font:inherit;font-size:.82rem;padding:4px 6px;border-radius:8px;border:1px solid #c9d6e8}
+.rdm-x{border:0;background:#fdeaea;color:#9b2c2c;border-radius:8px;cursor:pointer;padding:4px 8px}
+.rdm-estado{font-size:.85rem;color:#1f56d6;font-weight:600}
+.rdm-erro{font-size:.85rem;color:#9b2c2c;background:#fdeaea;padding:8px 10px;border-radius:8px}
+.rdm-res table{width:100%;border-collapse:collapse;font-size:.86rem}
+.rdm-res td{padding:4px 6px;border-top:1px solid #eef2f7;vertical-align:middle}
+.rdm-res td:first-child{width:26px}
+.rdm-res td:nth-child(2){width:38%;color:#334155;font-weight:600}
+.rdm-res tr.fora{opacity:.55}
+.rdm-val{width:100%;font:inherit;font-size:.86rem;padding:5px 7px;border:1px solid #d9e2ea;border-radius:7px}
+.rdm-acoes-l{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:.82rem;color:#5b6b7c}
+.rdm-preenchido{background:#e5f6ec!important;transition:background 2s}
+#sidmar-app .rdm-res-topo select{width:auto;flex:0 0 auto;margin:0}
+#sidmar-app .rdm-x{width:auto;flex:0 0 auto;margin:0;padding:4px 9px;min-height:0}
+#sidmar-app .rdm-res input[type=checkbox]{width:auto;margin:0}
+#sidmar-app header h1{font-family:'Montserrat',system-ui,sans-serif;font-weight:800}

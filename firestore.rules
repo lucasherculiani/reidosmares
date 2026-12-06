@@ -44,6 +44,10 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Documentos da Marinha (SIDMAR): clientes, empresa/representantes e atestados - só administradores
+    match /sidmar_clientes/{id} { allow read, write: if admin(); }
+    match /sidmar/{id} { allow read, write: if admin(); }
+
     // Notas dos simulados
     match /resultados/{id} {
       allow create: if logado() && request.resource.data.uid == request.auth.uid

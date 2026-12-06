@@ -165,7 +165,7 @@ function casca() {
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="mini" style="color:#cfe0f0">Olá, ${esc(eu.displayName || usuarioDeEmail(eu.email))}</span>
     <button class="btn btn-claro btn-pequeno" id="atualizar">Atualizar</button><button class="btn btn-claro btn-pequeno" id="senha">Trocar senha</button><button class="btn btn-claro btn-pequeno" id="sair">Sair</button></div>
   </div></div>
-  <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}</div></div></div>
+  <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}<a class="aba" href="/admin/documentos/" style="text-decoration:none;background:var(--oceano);border-color:var(--oceano);color:#fff">📄 Documentos da Marinha</a></div></div></div>
   <main class="container" style="padding:24px 0 60px" id="c"></main>`;
   app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; casca(); });
   document.getElementById('sair').onclick = () => signOut(auth);
