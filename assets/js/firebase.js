@@ -6,7 +6,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut, updateProfile, setPersistence, browserLocalPersistence
+  sendPasswordResetEmail, signOut, updateProfile, setPersistence, browserLocalPersistence,
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs,
@@ -31,9 +32,21 @@ if (auth) setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 export {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
-  signOut, updateProfile, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query,
+  signOut, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query,
   where, serverTimestamp, Timestamp, writeBatch, limit, orderBy
 };
+
+// Login do painel por usuário (ex.: "sergio"). Por baixo, o Firebase usa um e-mail interno.
+export const DOMINIO_LOGIN = 'reidosmares.com.br';
+export const USUARIOS_PAINEL = ['sergio', 'claudia', 'lucas', 'vivan'];
+export function emailDeUsuario(u) {
+  u = String(u || '').trim().toLowerCase();
+  return u.includes('@') ? u : `${u}@${DOMINIO_LOGIN}`;
+}
+export function usuarioDeEmail(e) {
+  e = String(e || '');
+  return e.endsWith('@' + DOMINIO_LOGIN) ? e.split('@')[0] : e;
+}
 
 // Configurações da oferta Premium (editáveis no painel da escola).
 export const CONFIG_PADRAO = {

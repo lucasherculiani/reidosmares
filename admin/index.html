@@ -38,7 +38,8 @@ import { esc, toast, linkZap } from '/assets/js/escola.js';
 import {
   configurado, auth, db, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp, Timestamp,
-  writeBatch, lerConfig, erroAuth, CONFIG_PADRAO
+  writeBatch, lerConfig, erroAuth, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider, emailDeUsuario, usuarioDeEmail, USUARIOS_PAINEL
 } from '/assets/js/firebase.js';
 
 const app = document.getElementById('app');
@@ -71,24 +72,76 @@ function modal(html) {
 }
 const zapAluno = t => { const n = (t || '').replace(/\D/g, ''); return n.length >= 10 ? `https://wa.me/${n.startsWith('55') ? n : '55' + n}` : ''; };
 
-// ---------- login ----------
+// ---------- login (por usuário) ----------
+let primeiroAcesso = false; // evita checar o admin antes de gravar a conta nova
 function telaLogin(msg = '') {
   app.innerHTML = `<div class="container"><div class="caixa-login">
-    <img src="/assets/img/logo-140.png" alt="" style="width:56px;margin-bottom:10px">
+    <img src="/assets/img/logo-320.png" alt="" style="width:96px;margin-bottom:10px">
     <span class="rotulo">Acesso da escola</span><h2>Painel administrativo</h2>${msg}
-    <form id="f"><div class="campo"><label>E-mail</label><input id="em" type="email" required autocomplete="username"></div>
-    <div class="campo"><label>Senha</label><input id="se" type="password" required autocomplete="current-password"></div>
+    <form id="f"><div class="campo"><label for="us">Usuário</label><input id="us" required autocomplete="username" autocapitalize="none" placeholder="ex.: sergio"></div>
+    <div class="campo"><label for="se">Senha</label><input id="se" type="password" required autocomplete="current-password"></div>
     <div id="er"></div><button class="btn btn-azul btn-bloco" id="b">Entrar</button></form>
-    <p style="margin-top:14px"><button class="link-botao" id="esq">Esqueci a senha</button> · <a href="/">Voltar ao site</a></p></div></div>`;
+    <p style="margin-top:14px;font-size:.92rem">Ainda não criou o seu acesso? <button class="link-botao" id="pa">Primeiro acesso</button><br><a href="/">Voltar ao site</a></p></div></div>`;
   document.getElementById('f').onsubmit = async e => {
-    e.preventDefault(); const b = document.getElementById('b'); b.disabled = true;
-    try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('se').value); }
-    catch (ex) { document.getElementById('er').innerHTML = `<div class="aviso erro">${erroAuth(ex)}</div>`; b.disabled = false; }
+    e.preventDefault(); const b = document.getElementById('b'); b.disabled = true; b.textContent = 'Entrando…';
+    try { await signInWithEmailAndPassword(auth, emailDeUsuario(document.getElementById('us').value), document.getElementById('se').value); }
+    catch (ex) { document.getElementById('er').innerHTML = `<div class="aviso erro">${ex.code === 'auth/invalid-credential' ? 'Usuário ou senha incorretos.' : erroAuth(ex)}</div>`; b.disabled = false; b.textContent = 'Entrar'; }
   };
-  document.getElementById('esq').onclick = async () => {
-    const em = document.getElementById('em').value.trim();
-    if (!em) return toast('Digite o e-mail primeiro.');
-    try { await sendPasswordResetEmail(auth, em); toast('Link de recuperação enviado.'); } catch (ex) { toast(erroAuth(ex)); }
+  document.getElementById('pa').onclick = telaPrimeiroAcesso;
+}
+
+function telaPrimeiroAcesso() {
+  app.innerHTML = `<div class="container"><div class="caixa-login">
+    <span class="rotulo">Primeiro acesso</span><h2>Criar o seu acesso</h2>
+    <p class="mini">Escolha o seu usuário e crie a sua senha. Faça isso uma vez só; depois é só entrar.</p>
+    <form id="f">
+      <div class="campo"><label for="us">Usuário</label><select id="us">${USUARIOS_PAINEL.map(u => `<option>${u}</option>`).join('')}</select></div>
+      <div class="campo"><label for="no">Seu nome</label><input id="no" required autocomplete="name"></div>
+      <div class="campo"><label for="s1">Crie uma senha (mínimo 6 caracteres)</label><input id="s1" type="password" required minlength="6" autocomplete="new-password"></div>
+      <div class="campo"><label for="s2">Repita a senha</label><input id="s2" type="password" required minlength="6" autocomplete="new-password"></div>
+      <div id="er"></div><button class="btn btn-azul btn-bloco" id="b">Criar acesso</button></form>
+    <p style="margin-top:14px"><button class="link-botao" id="vo">Já tenho acesso</button></p></div></div>`;
+  document.getElementById('vo').onclick = () => telaLogin();
+  document.getElementById('f').onsubmit = async e => {
+    e.preventDefault();
+    const er = document.getElementById('er'), b = document.getElementById('b');
+    const usuario = document.getElementById('us').value, nome = document.getElementById('no').value.trim();
+    const s1 = document.getElementById('s1').value, s2 = document.getElementById('s2').value;
+    if (nome.length < 2) return er.innerHTML = '<div class="aviso erro">Digite o seu nome.</div>';
+    if (s1 !== s2) return er.innerHTML = '<div class="aviso erro">As senhas não são iguais.</div>';
+    b.disabled = true; b.textContent = 'Criando…'; primeiroAcesso = true;
+    try {
+      const email = emailDeUsuario(usuario);
+      const cred = await createUserWithEmailAndPassword(auth, email, s1);
+      await updateProfile(cred.user, { displayName: nome });
+      await setDoc(doc(db, 'usuarios', cred.user.uid), { nome, telefone: '', email, premium: false, criadoEm: serverTimestamp() });
+      await setDoc(doc(db, 'admins', cred.user.uid), { email, nome, usuario, criadoEm: serverTimestamp() });
+      primeiroAcesso = false;
+      await entrarNoPainel(cred.user);
+      toast(`Acesso de ${usuario} criado!`);
+    } catch (ex) {
+      primeiroAcesso = false;
+      er.innerHTML = `<div class="aviso erro">${ex.code === 'auth/email-already-in-use' ? 'Esse usuário já foi criado. Use "Já tenho acesso" para entrar.' : erroAuth(ex)}</div>`;
+      b.disabled = false; b.textContent = 'Criar acesso';
+    }
+  };
+}
+
+function modalSenha() {
+  const m = modal(`<h3>Trocar minha senha</h3>
+    <div class="campo"><label>Senha atual</label><input type="password" id="sa" autocomplete="current-password"></div>
+    <div class="campo"><label>Nova senha (mínimo 6 caracteres)</label><input type="password" id="sn" autocomplete="new-password"></div>
+    <div class="campo"><label>Repita a nova senha</label><input type="password" id="sr" autocomplete="new-password"></div>
+    <div id="er"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-azul btn-pequeno" id="ok">Salvar nova senha</button></div>`);
+  m.querySelector('#ok').onclick = async () => {
+    const sa = m.querySelector('#sa').value, sn = m.querySelector('#sn').value, er = m.querySelector('#er');
+    if (sn.length < 6) return er.innerHTML = '<div class="aviso erro">A nova senha precisa ter pelo menos 6 caracteres.</div>';
+    if (sn !== m.querySelector('#sr').value) return er.innerHTML = '<div class="aviso erro">As senhas novas não são iguais.</div>';
+    try {
+      await reauthenticateWithCredential(eu, EmailAuthProvider.credential(eu.email, sa));
+      await updatePassword(eu, sn); m.remove(); toast('Senha alterada!');
+    } catch (ex) { er.innerHTML = `<div class="aviso erro">${ex.code === 'auth/invalid-credential' ? 'Senha atual incorreta.' : erroAuth(ex)}</div>`; }
   };
 }
 
@@ -109,13 +162,14 @@ function casca() {
   app.innerHTML = `
   <div class="adm-topo"><div class="container">
     <a class="marca" href="/" target="_blank"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Painel da escola</small></span></a>
-    <div style="display:flex;gap:10px;align-items:center"><span class="mini" style="color:#cfe0f0">${esc(eu.email)}</span>
-    <button class="btn btn-claro btn-pequeno" id="atualizar">Atualizar</button><button class="btn btn-claro btn-pequeno" id="sair">Sair</button></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="mini" style="color:#cfe0f0">Olá, ${esc(eu.displayName || usuarioDeEmail(eu.email))}</span>
+    <button class="btn btn-claro btn-pequeno" id="atualizar">Atualizar</button><button class="btn btn-claro btn-pequeno" id="senha">Trocar senha</button><button class="btn btn-claro btn-pequeno" id="sair">Sair</button></div>
   </div></div>
   <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}</div></div></div>
   <main class="container" style="padding:24px 0 60px" id="c"></main>`;
   app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; casca(); });
   document.getElementById('sair').onclick = () => signOut(auth);
+  document.getElementById('senha').onclick = modalSenha;
   document.getElementById('atualizar').onclick = async () => { await carregarTudo(); casca(); toast('Dados atualizados.'); };
   ({ geral, alunos, resultados: telaResultados, banco, config, admins: telaAdmins })[aba]();
 }
@@ -385,7 +439,7 @@ function telaAdmins() {
   c.innerHTML = `<div class="bloco"><h3>Administradores</h3>
     <p class="mini">Quem está aqui acessa este painel. Para adicionar alguém, a pessoa precisa primeiro criar uma conta na área do aluno.</p>
     <div class="tabela-wrap" style="margin-bottom:14px"><table class="tabela"><tbody>
-      ${admins.map(a => `<tr><td><b>${esc(a.nome || '')}</b> ${esc(a.email || a.uid)}</td><td>${a.uid === eu.uid ? '<span class="mini">você</span>' : `<button class="btn btn-perigo btn-pequeno" data-rem="${a.uid}">Remover</button>`}</td></tr>`).join('')}
+      ${admins.map(a => `<tr><td><b>${esc(a.nome || '')}</b> ${esc(usuarioDeEmail(a.email) || a.uid)}</td><td>${a.uid === eu.uid ? '<span class="mini">você</span>' : `<button class="btn btn-perigo btn-pequeno" data-rem="${a.uid}">Remover</button>`}</td></tr>`).join('')}
     </tbody></table></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" id="novoAdm" placeholder="E-mail da conta" style="font:inherit;padding:.55em .9em;border:1.5px solid var(--borda);border-radius:10px;min-width:260px">
     <button class="btn btn-azul btn-pequeno" id="addAdm">Adicionar administrador</button></div></div>`;
@@ -402,9 +456,8 @@ function telaAdmins() {
   });
 }
 
-onAuthStateChanged(auth, async u => {
+async function entrarNoPainel(u) {
   eu = u;
-  if (!u) return telaLogin();
   app.innerHTML = '<div class="container"><div class="carregando">Verificando acesso…</div></div>';
   const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
   if (!ad?.exists()) {
@@ -413,6 +466,13 @@ onAuthStateChanged(auth, async u => {
   }
   try { await carregarTudo(); casca(); }
   catch (e) { console.error(e); app.innerHTML = `<div class="container"><div class="aviso erro">Erro ao carregar o painel (${esc(e.code || e.message)}).</div></div>`; }
+}
+
+onAuthStateChanged(auth, u => {
+  eu = u;
+  if (!u) return telaLogin();
+  if (primeiroAcesso) return; // a tela de primeiro acesso chama entrarNoPainel quando terminar
+  entrarNoPainel(u);
 });
 </script>
 </body>
