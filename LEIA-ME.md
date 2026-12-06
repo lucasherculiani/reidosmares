@@ -7,13 +7,14 @@
 - **Painel da escola:** https://reidosmares.com.br/admin/
 
 ## Como funciona
-- **Hospedagem:** Netlify, ligada a este repositório. Cada atualização enviada ao GitHub entra no ar sozinha em menos de 1 minuto.
+- **Hospedagem:** GitHub Pages, direto deste repositório, com o domínio reidosmares.com.br (arquivo `CNAME`). Cada atualização enviada ao GitHub entra no ar sozinha em 1 a 2 minutos.
+- **DNS (registro.br):** 4 registros A para o GitHub (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) e `www` como CNAME para lucasherculiani.github.io.
 - **Dados:** Firebase (login por e-mail e senha + banco Firestore).
 - **Banco de questões Premium:** fica **só no Firestore**, nunca neste repositório. As regras em `firestore.rules` entregam as questões apenas para aluno Premium ativo ou administrador.
 - **Simulados grátis:** `assets/data/gratis.json` (3 testes de 10 questões, públicos).
 
 ## Atualizar o site
-Peça a alteração ao Claude. Ele altera o código e envia para o GitHub, e a Netlify publica sozinha.
+Peça a alteração ao Claude. Ele altera o código e envia para o GitHub, que publica sozinho.
 
 ## Liberar o Premium de um aluno
 1. O aluno cria a conta em /aluno.
