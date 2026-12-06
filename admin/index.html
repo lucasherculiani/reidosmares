@@ -441,10 +441,10 @@ function telaAdmins() {
     <div class="tabela-wrap" style="margin-bottom:14px"><table class="tabela"><tbody>
       ${admins.map(a => `<tr><td><b>${esc(a.nome || '')}</b> ${esc(usuarioDeEmail(a.email) || a.uid)}</td><td>${a.uid === eu.uid ? '<span class="mini">você</span>' : `<button class="btn btn-perigo btn-pequeno" data-rem="${a.uid}">Remover</button>`}</td></tr>`).join('')}
     </tbody></table></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" id="novoAdm" placeholder="E-mail da conta" style="font:inherit;padding:.55em .9em;border:1.5px solid var(--borda);border-radius:10px;min-width:260px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" id="novoAdm" placeholder="Usuário ou e-mail da conta" style="font:inherit;padding:.55em .9em;border:1.5px solid var(--borda);border-radius:10px;min-width:260px">
     <button class="btn btn-azul btn-pequeno" id="addAdm">Adicionar administrador</button></div></div>`;
   document.getElementById('addAdm').onclick = async () => {
-    const em = document.getElementById('novoAdm').value.trim().toLowerCase();
+    const em = emailDeUsuario(document.getElementById('novoAdm').value);
     const u = usuarios.find(x => (x.email || '').toLowerCase() === em);
     if (!u) return toast('Nenhuma conta com esse e-mail. Peça para a pessoa se cadastrar na área do aluno.');
     await setDoc(doc(db, 'admins', u.uid), { email: u.email, nome: u.nome || '', criadoEm: serverTimestamp(), criadoPor: eu.email });
@@ -459,7 +459,17 @@ function telaAdmins() {
 async function entrarNoPainel(u) {
   eu = u;
   app.innerHTML = '<div class="container"><div class="carregando">Verificando acesso…</div></div>';
-  const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
+  let ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
+  // conta do painel (sergio, claudia, lucas, vivan) sem a permissão gravada: grava agora
+  const usuario = usuarioDeEmail(u.email);
+  if (!ad?.exists() && USUARIOS_PAINEL.includes(usuario) && u.email === emailDeUsuario(usuario)) {
+    try {
+      const perfil = await getDoc(doc(db, 'usuarios', u.uid));
+      if (!perfil.exists()) await setDoc(doc(db, 'usuarios', u.uid), { nome: u.displayName || usuario, telefone: '', email: u.email, premium: false, criadoEm: serverTimestamp() });
+      await setDoc(doc(db, 'admins', u.uid), { email: u.email, nome: u.displayName || usuario, usuario, criadoEm: serverTimestamp() });
+      ad = await getDoc(doc(db, 'admins', u.uid));
+    } catch (e) { console.error(e); }
+  }
   if (!ad?.exists()) {
     await signOut(auth);
     return telaLogin('<div class="aviso erro">Esta conta não tem acesso ao painel da escola.</div>');
