@@ -35,7 +35,6 @@
   <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Documentos da Marinha</small></span></a>
   <div class="rdm-acoes">
     <span class="rdm-nuvem" id="rdmNuvem">Conectando…</span>
-    <button class="rdm-btn" id="rdmAlunos" title="Cria no cadastro de clientes os alunos que se cadastraram no site">Trazer alunos do site</button>
     <a class="rdm-btn" href="/admin/">← Painel</a>
   </div>
 </div></div>
@@ -142,7 +141,7 @@ async function carregar() {
 function iniciarSidmar() {
   return new Promise((ok, falha) => {
     const s = document.createElement('script');
-    s.src = '/admin/documentos/sidmar.js?v=1';
+    s.src = '/admin/documentos/sidmar.js?v=2';
     s.onload = ok; s.onerror = falha;
     document.body.appendChild(s);
   });
@@ -155,13 +154,16 @@ else onAuthStateChanged(auth, async u => {
   if (!ad?.exists()) return location.replace('/admin/');
   try {
     await carregar();
+    await sincronizarAlunos();
     document.getElementById('rdm-carregando').hidden = true;
     document.getElementById('rdm-app').hidden = false;
     await iniciarSidmar();
     status('Salvo na nuvem ✓', 'ok');
-    const { iniciarLeitor } = await import('/admin/documentos/leitor.js?v=1');
+    const { iniciarLeitor } = await import('/admin/documentos/leitor.js?v=2');
     iniciarLeitor();
-    ligarAlunosDoSite();
+    const { iniciarEncaixe } = await import('/admin/documentos/paginas.js?v=1');
+    iniciarEncaixe();
+    abrirClienteDoEndereco();
   } catch (e) {
     console.error(e);
     document.getElementById('rdm-carregando').innerHTML = 'Não foi possível carregar os cadastros (' + (e.code || e.message) + '). Recarregue a página.';
@@ -169,32 +171,44 @@ else onAuthStateChanged(auth, async u => {
   }
 });
 
-// Cria no cadastro de clientes os alunos do site que ainda não estão lá (compara e-mail e telefone)
-function ligarAlunosDoSite() {
-  document.getElementById('rdmAlunos').onclick = async () => {
-    try {
-      const us = await getDocs(collection(db, 'usuarios'));
-      const banco = JSON.parse(SIDLS.getItem(CHAVE_DB) || '{"clients":[]}');
-      const dig = s => String(s || '').replace(/\D/g, '');
-      const emails = new Set(banco.clients.map(c => String(c.p?.email || '').toLowerCase()).filter(Boolean));
-      const tels = new Set(banco.clients.flatMap(c => [dig(c.p?.tel), dig(c.p?.cel)]).filter(t => t.length >= 10));
-      let novos = 0; const agora = new Date().toISOString();
-      us.docs.forEach(d => {
-        const u = d.data(); const em = String(u.email || '').toLowerCase();
-        if (!u.nome || em.endsWith('@reidosmares.com.br')) return; // ignora contas do painel
-        if ((em && emails.has(em)) || (dig(u.telefone).length >= 10 && tels.has(dig(u.telefone)))) return;
-        banco.clients.push({ id: 'site-' + d.id, criado: agora, atualizado: agora,
-          p: { nome: String(u.nome).toUpperCase(), email: u.email || '', cel: u.telefone || '', nac: 'BRASILEIRO(A)', uf: 'PR', orgao: 'SSP PR' },
-          s: { '212': {}, '211': {} }, equip: { '212': [], '211': [] } });
-        novos++;
-      });
-      if (!novos) return alert('Todos os alunos do site já estão no cadastro de clientes.');
-      if (!confirm(`Encontrei ${novos} aluno(s) do site que ainda não estão no cadastro. Adicionar agora?`)) return;
-      SIDLS.setItem(CHAVE_DB, JSON.stringify(banco));
-      alert(`${novos} aluno(s) adicionados. A página vai recarregar para mostrar a lista atualizada.`);
-      await gravar(); location.reload();
-    } catch (e) { alert('Não foi possível trazer os alunos: ' + (e.code || e.message)); }
-  };
+// Lista única: todo aluno que se cadastrou no site aparece aqui como cliente (sem duplicar).
+// Compara pelo vínculo com a conta do site, pelo e-mail e pelo telefone.
+async function sincronizarAlunos() {
+  const us = await getDocs(collection(db, 'usuarios'));
+  const banco = JSON.parse(mem.get(CHAVE_DB) || '{"clients":[]}');
+  const dig = s => String(s || '').replace(/\D/g, '');
+  const porUid = new Map(banco.clients.filter(c => c.siteUid).map(c => [c.siteUid, c]));
+  const porEmail = new Map(banco.clients.filter(c => c.p?.email).map(c => [String(c.p.email).toLowerCase(), c]));
+  const porTel = new Map(banco.clients.flatMap(c => [dig(c.p?.cel), dig(c.p?.tel)].filter(t => t.length >= 10).map(t => [t, c])));
+  let mudou = false; const agora = new Date().toISOString();
+  us.docs.forEach(d => {
+    const u = d.data(); const em = String(u.email || '').toLowerCase();
+    if (!u.nome || em.endsWith('@reidosmares.com.br')) return; // contas do painel não são alunos
+    let c = porUid.get(d.id) || (em && porEmail.get(em)) || (dig(u.telefone).length >= 10 && porTel.get(dig(u.telefone)));
+    if (c) {
+      // já existe: só liga à conta do site e completa contato vazio
+      let alterou = false; c.p = c.p || {};
+      if (c.siteUid !== d.id) { c.siteUid = d.id; alterou = true; }
+      if (!c.p.email && u.email) { c.p.email = u.email; alterou = true; }
+      if (!c.p.cel && !c.p.tel && u.telefone) { c.p.cel = u.telefone; alterou = true; }
+      if (alterou) { c.atualizado = agora; mudou = true; }
+      return;
+    }
+    banco.clients.push({ id: 'site-' + d.id, siteUid: d.id, criado: agora, atualizado: agora,
+      p: { nome: String(u.nome).toUpperCase(), email: u.email || '', cel: u.telefone || '', nac: 'BRASILEIRO(A)', uf: 'PR', orgao: 'SSP PR' },
+      s: { '212': {}, '211': {} }, equip: { '212': [], '211': [] } });
+    mudou = true;
+  });
+  if (mudou) { mem.set(CHAVE_DB, JSON.stringify(banco)); pendentes.add(CHAVE_DB); agendar(); }
+}
+
+// /admin/documentos/#cliente=ID abre direto o atendimento desse cliente
+function abrirClienteDoEndereco() {
+  const m = location.hash.match(/cliente=([^&]+)/); if (!m) return;
+  const id = decodeURIComponent(m[1]).replace(/[^\w-]/g, '');
+  const s = document.createElement('script');
+  s.textContent = `try{ if (DB.clients.some(c => c.id === ${JSON.stringify(id)})) { cid = ${JSON.stringify(id)}; go('atd'); } }catch(e){ console.error(e) }`;
+  document.body.appendChild(s);
 }
 </script>
 </body>

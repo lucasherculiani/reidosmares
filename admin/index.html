@@ -45,7 +45,7 @@ import {
 const app = document.getElementById('app');
 if (!configurado) { app.innerHTML = '<div class="container"><div class="caixa-login"><h2>Painel da escola</h2><p>O Firebase ainda não foi configurado.</p></div></div>'; throw new Error('sem firebase'); }
 
-let eu = null, usuarios = [], resultados = [], catalogo = { categorias: [], itens: [] }, cfg = {}, admins = [];
+let eu = null, usuarios = [], resultados = [], catalogo = { categorias: [], itens: [] }, cfg = {}, admins = [], clientesDoc = [];
 let aba = 'geral', buscaAlunos = '', buscaRes = '';
 
 // ---------- utilidades ----------
@@ -155,7 +155,16 @@ async function carregarTudo() {
   resultados = rs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.data?.seconds || 0) - (a.data?.seconds || 0));
   catalogo = cat.exists() ? cat.data() : { categorias: [], itens: [] };
   cfg = conf; admins = ad.docs.map(d => ({ uid: d.id, ...d.data() }));
+  // contas do painel não entram na lista de alunos
+  const painel = new Set(admins.map(a => a.uid));
+  usuarios = usuarios.filter(u => !painel.has(u.uid) && !String(u.email || '').endsWith('@reidosmares.com.br'));
+  try {
+    const cs = await getDocs(collection(db, 'sidmar_clientes'));
+    clientesDoc = cs.docs.map(d => { try { const c = JSON.parse(d.data().json); return { id: c.id, siteUid: c.siteUid || '', nome: c.p?.nome || '', cpf: c.p?.cpf || '', email: c.p?.email || '', telefone: c.p?.cel || c.p?.tel || '', criado: c.criado || '' }; } catch { return null; } }).filter(Boolean);
+  } catch { clientesDoc = []; }
 }
+// link para abrir o aluno nos Documentos da Marinha
+const linkDoc = u => { const c = clientesDoc.find(x => x.siteUid === u.uid); return `/admin/documentos/#cliente=${encodeURIComponent(c ? c.id : 'site-' + u.uid)}`; };
 
 function casca() {
   const abas = [['geral', 'Visão geral'], ['alunos', 'Alunos'], ['resultados', 'Resultados'], ['banco', 'Banco de questões'], ['config', 'Oferta Premium'], ['admins', 'Administradores']];
@@ -220,9 +229,10 @@ function alunos() {
   const t = buscaAlunos.toLowerCase();
   const lista = usuarios.filter(u => !t || [u.nome, u.email, u.telefone].join(' ').toLowerCase().includes(t));
   c.innerHTML = `<div class="bloco">
-    <div class="linha"><h3 style="margin:0">Alunos (${lista.length})</h3>
+    <div class="linha"><h3 style="margin:0">Alunos (${lista.length + clientesDoc.filter(c => !c.siteUid && (!t || [c.nome, c.email, c.telefone, c.cpf].join(' ').toLowerCase().includes(t))).length})</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="bA" placeholder="Buscar por nome, e-mail ou WhatsApp" value="${esc(buscaAlunos)}">
       <button class="btn btn-contorno btn-pequeno" id="csvA">Exportar planilha</button></div></div>
+    <p class="mini" style="margin-top:-6px">Lista única: alunos com conta no site e clientes cadastrados nos Documentos da Marinha. Quem tem conta no site aparece automaticamente nos Documentos.</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Aluno</th><th>WhatsApp</th><th>Cadastro</th><th>Acesso</th><th>Simulados</th><th>Média</th><th>Ações</th></tr></thead><tbody>
     ${lista.map(u => {
       const rs = resultados.filter(r => r.uid === u.uid);
@@ -230,9 +240,15 @@ function alunos() {
       return `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${esc(u.email)}</span></td>
         <td>${zapAluno(u.telefone) ? `<a href="${zapAluno(u.telefone)}" target="_blank">${esc(u.telefone)}</a>` : esc(u.telefone || '-')}</td>
         <td>${dataBR(u.criadoEm)}</td><td>${statusPremium(u)}</td><td>${rs.length}</td><td>${m === null ? '-' : m + '%'}</td>
-        <td><div class="acoes-td"><button class="btn btn-ouro" data-premium="${u.uid}">Premium</button><button class="btn btn-contorno" data-hist="${u.uid}">Histórico</button>
+        <td><div class="acoes-td"><a class="btn btn-azul" href="${linkDoc(u)}">Documentos</a><button class="btn btn-ouro" data-premium="${u.uid}">Premium</button><button class="btn btn-contorno" data-hist="${u.uid}">Histórico</button>
         <button class="btn btn-contorno" data-editar="${u.uid}">Editar</button><button class="btn btn-perigo" data-excluir="${u.uid}">Excluir</button></div></td></tr>`;
-    }).join('') || '<tr><td colspan="7">Nenhum aluno encontrado.</td></tr>'}
+    }).join('')}
+    ${clientesDoc.filter(c => !c.siteUid && (!t || [c.nome, c.email, c.telefone, c.cpf].join(' ').toLowerCase().includes(t))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(c => `
+      <tr><td><b>${esc(c.nome)}</b><br><span class="mini">${esc(c.email || (c.cpf ? 'CPF ' + c.cpf : ''))}</span></td>
+        <td>${zapAluno(c.telefone) ? `<a href="${zapAluno(c.telefone)}" target="_blank">${esc(c.telefone)}</a>` : esc(c.telefone || '-')}</td>
+        <td>${c.criado ? new Date(c.criado).toLocaleDateString('pt-BR') : ''}</td><td><span class="selo gratis">Sem conta no site</span></td><td>-</td><td>-</td>
+        <td><div class="acoes-td"><a class="btn btn-azul" href="/admin/documentos/#cliente=${encodeURIComponent(c.id)}">Documentos</a></div></td></tr>`).join('')}
+    ${!lista.length && !clientesDoc.some(c => !c.siteUid) ? '<tr><td colspan="7">Nenhum aluno encontrado.</td></tr>' : ''}
     </tbody></table></div></div>`;
   const b = document.getElementById('bA');
   b.oninput = () => { buscaAlunos = b.value; alunos(); const n = document.getElementById('bA'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
