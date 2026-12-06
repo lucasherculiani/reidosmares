@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="js">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -38,19 +38,62 @@
     </div>
     <div class="brasao"><img src="/assets/img/logo-720.png" alt="Brasão da Escola Náutica Rei dos Mares" width="720" height="646"></div>
   </div>
-  <svg class="ondas" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="rgba(255,255,255,.08)" d="M0,40 C240,96 480,0 720,36 C960,72 1200,12 1440,52 L1440,120 L0,120 Z"/>
-    <path fill="#fff" d="M0,72 C260,120 520,30 760,64 C1000,98 1220,44 1440,80 L1440,120 L0,120 Z"/>
-  </svg>
+  <!-- Mar animado: camadas de ondas, barcos, gaivotas e brilhos -->
+  <div class="mar" aria-hidden="true">
+    <div class="gaivotas">
+      <svg class="gaivota g1" viewBox="0 0 24 8"><path d="M0 7 Q6 0 12 6 Q18 0 24 7"/></svg>
+      <svg class="gaivota g2" viewBox="0 0 24 8"><path d="M0 7 Q6 0 12 6 Q18 0 24 7"/></svg>
+      <svg class="gaivota g3" viewBox="0 0 24 8"><path d="M0 7 Q6 0 12 6 Q18 0 24 7"/></svg>
+    </div>
+    <div class="trilha t-veleiro"><svg class="veleiro" viewBox="0 0 60 60">
+      <path d="M30 6 L30 44" stroke="#dfe8f7" stroke-width="1.6"/>
+      <path d="M31 8 L50 40 L31 40 Z" fill="#ffffff" opacity=".92"/>
+      <path d="M29 12 L14 40 L29 40 Z" fill="#8cc8ff" opacity=".85"/>
+      <path d="M8 44 L52 44 L46 52 L14 52 Z" fill="#dfe8f7"/>
+    </svg></div>
+    <div class="onda onda-3"></div>
+    <div class="brilhos"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="trilha t-lancha"><div class="balanca"><svg class="lancha" viewBox="-110 0 310 70">
+      <g class="rastro" fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M14 56 Q-30 50 -105 57" stroke-width="3" opacity=".55"/>
+        <path d="M18 60 Q-20 62 -80 63" stroke-width="2" opacity=".35"/>
+        <path d="M12 52 Q-10 46 -60 48" stroke-width="1.6" opacity=".3"/>
+      </g>
+      <path d="M30 16 L30 40" stroke="#c9d6e8" stroke-width="2"/>
+      <path d="M30 16 L45 20 L30 24 Z" fill="#5eb6ff"/>
+      <path d="M62 40 L82 21 L132 21 L152 40 Z" fill="#0b2a7a"/>
+      <path d="M86 25 L128 25 L142 38 L75 38 Z" fill="#8cc8ff" opacity=".95"/>
+      <path d="M10 40 L172 40 Q188 40 197 29 L184 52 Q177 59 160 59 L30 59 Q17 59 10 40 Z" fill="#ffffff"/>
+      <path d="M15 47 L190 42 L185 49 L22 54 Z" fill="#1f56d6"/>
+      <path d="M40 40 L62 31" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    </svg></div></div>
+    <div class="onda onda-2"></div>
+    <div class="trilha t-jet"><div class="balanca rapido"><svg class="jet" viewBox="-90 0 210 80">
+      <g class="spray" fill="#fff">
+        <path d="M12 52 Q-20 30 -60 44 Q-30 40 -10 56 Z" opacity=".55"/>
+        <path d="M10 56 Q-30 50 -85 60 Q-40 62 8 60 Z" opacity=".4"/>
+        <circle cx="-30" cy="34" r="2.5" opacity=".6"/><circle cx="-46" cy="40" r="2" opacity=".5"/><circle cx="-18" cy="28" r="1.8" opacity=".6"/>
+      </g>
+      <path d="M10 53 L92 53 Q110 51 119 40 L100 40 Q80 35 60 35 L30 37 Q15 40 10 53 Z" fill="#f5f8ff"/>
+      <path d="M18 49 L106 46 L101 51 L22 53 Z" fill="#1f56d6"/>
+      <path d="M38 36 Q50 29 67 31 L71 36 Z" fill="#06123a"/>
+      <path d="M58 33 L64 13" stroke="#0b2a7a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M58 30 L63 16" stroke="#ff8a1f" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="66" cy="8" r="6" fill="#06123a"/>
+      <path d="M64 18 L86 24" stroke="#0b2a7a" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M79 36 L85 24 M81 24 L91 24" stroke="#06123a" stroke-width="3" stroke-linecap="round"/>
+    </svg></div></div>
+    <div class="onda onda-1"></div>
+  </div>
 </section>
 
 <section class="numeros">
   <div class="container">
     <div class="grade">
-      <div class="numero"><b>2</b><span>habilitações: Arrais Amador e Motonauta</span></div>
-      <div class="numero"><b>109</b><span>simulados online no padrão da prova</span></div>
-      <div class="numero"><b>4.400+</b><span>questões com correção na hora</span></div>
-      <div class="numero"><b>8</b><span>assuntos: RIPEAM, balizamento, marés e mais</span></div>
+      <div class="numero"><b data-contar="2">2</b><span>habilitações: Arrais Amador e Motonauta</span></div>
+      <div class="numero"><b data-contar="109">109</b><span>simulados online no padrão da prova</span></div>
+      <div class="numero"><b data-contar="4400" data-sufixo="+">4.400+</b><span>questões com correção na hora</span></div>
+      <div class="numero"><b data-contar="8">8</b><span>assuntos: RIPEAM, balizamento, marés e mais</span></div>
     </div>
   </div>
 </section>
@@ -61,7 +104,7 @@
     <h2>Escolha a sua habilitação</h2>
     <p class="sub">As duas carteiras são emitidas pela Marinha do Brasil. Preparamos você para a prova teórica e para a prática.</p>
     <div class="grade-cards c2" style="margin-top:32px">
-      <div class="curso destaque">
+      <div class="curso destaque" data-revelar>
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 12H3a9 9 0 0 0 18 0h-2M8 10h8"/></svg>
         <span class="tag">Lanchas e veleiros</span>
         <h3>Arrais Amador</h3>
@@ -73,7 +116,7 @@
         </ul>
         <a class="btn btn-branco" data-zap="Olá! Quero saber sobre o curso de Arrais Amador." target="_blank" rel="noopener">Quero o Arrais Amador</a>
       </div>
-      <div class="curso">
+      <div class="curso" data-revelar>
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1f56d6" stroke-width="1.5"><path d="M2 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 12l3-5h8l4 5"/></svg>
         <span class="tag">Moto aquática</span>
         <h3>Motonauta</h3>
@@ -94,19 +137,20 @@
     <span class="rotulo">Por que a Rei dos Mares</span>
     <h2>Preparação séria, do jeito que funciona</h2>
     <div class="grade-cards c2" style="margin-top:32px;gap:28px 40px">
-      <div class="dif"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M2 13c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></svg></div>
+      <div class="dif" data-revelar><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M2 13c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></svg></div>
         <div><h3>Prática na água, com instrutor</h3><p>Você aprende a conduzir de verdade: saída, manobras, atracação e situações de emergência.</p></div></div>
-      <div class="dif"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
+      <div class="dif" data-revelar><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
         <div><h3>Simulados com correção na hora</h3><p>Errou? O sistema mostra a resposta certa e explica o porquê. Você aprende enquanto treina.</p></div></div>
-      <div class="dif"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+      <div class="dif" data-revelar><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
         <div><h3>Estude pelo celular</h3><p>Área do aluno no celular, tablet ou computador, com o seu progresso salvo.</p></div></div>
-      <div class="dif"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="dif" data-revelar><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
         <div><h3>Atendimento direto no WhatsApp</h3><p>Tire dúvidas, escolha a data e acompanhe o seu processo falando direto com a escola.</p></div></div>
     </div>
   </div>
 </section>
 
 <section class="secao escura" id="simulados">
+  <div class="onda-secao" aria-hidden="true"></div>
   <div class="container vitrine">
     <div>
       <span class="rotulo">Simulados online</span>
@@ -118,7 +162,7 @@
         <a class="btn btn-claro" href="/aluno/">Entrar na área do aluno</a>
       </div>
     </div>
-    <div class="tela" aria-hidden="true">
+    <div class="tela" aria-hidden="true" data-revelar>
       <div class="cab"><span>Questão 7 de 40 · RIPEAM</span><span>✓ 5 · ✗ 1</span></div>
       <div class="barra" style="margin:0 0 14px"><i style="width:17%"></i></div>
       <p style="font-weight:700;color:var(--mar-profundo);margin:0 0 14px">Um apito curto significa:</p>
@@ -139,9 +183,9 @@
     <h2>Até onde vai o seu conhecimento?</h2>
     <p class="sub">Três simulados gratuitos, sem cadastro, do mais fácil ao mais difícil.</p>
     <div class="niveis" style="margin-top:28px">
-      <a class="nivel" href="/gratis/"><h3>Muito fácil</h3><div class="forca"><i class="on"></i><i></i><i></i></div><p>O básico que todo candidato precisa saber.</p><span class="ir">Começar →</span></a>
-      <a class="nivel" href="/gratis/"><h3>Médio</h3><div class="forca"><i class="on"></i><i class="on"></i><i></i></div><p>Nível parecido com a prova: atenção aos detalhes.</p><span class="ir">Começar →</span></a>
-      <a class="nivel" href="/gratis/"><h3>Muito difícil</h3><div class="forca"><i class="on"></i><i class="on"></i><i class="on"></i></div><p>RIPEAM, luzes e sinais em detalhe. Para quem quer gabaritar.</p><span class="ir">Encarar o desafio →</span></a>
+      <a data-revelar class="nivel" href="/gratis/"><h3>Muito fácil</h3><div class="forca"><i class="on"></i><i></i><i></i></div><p>O básico que todo candidato precisa saber.</p><span class="ir">Começar →</span></a>
+      <a data-revelar class="nivel" href="/gratis/"><h3>Médio</h3><div class="forca"><i class="on"></i><i class="on"></i><i></i></div><p>Nível parecido com a prova: atenção aos detalhes.</p><span class="ir">Começar →</span></a>
+      <a data-revelar class="nivel" href="/gratis/"><h3>Muito difícil</h3><div class="forca"><i class="on"></i><i class="on"></i><i class="on"></i></div><p>RIPEAM, luzes e sinais em detalhe. Para quem quer gabaritar.</p><span class="ir">Encarar o desafio →</span></a>
     </div>
   </div>
 </section>
@@ -151,10 +195,10 @@
     <span class="rotulo">Como funciona</span>
     <h2>Do primeiro contato até a carteira na mão</h2>
     <div class="passos" style="margin-top:32px">
-      <div class="passo"><h3>Matrícula</h3><p>Fale com a gente no WhatsApp e escolha o curso e a data.</p></div>
-      <div class="passo"><h3>Estudo online</h3><p>Treine com os simulados da área do aluno, onde e quando quiser.</p></div>
-      <div class="passo"><h3>Aula prática</h3><p>Pratique condução e manobras com instrutor, na água.</p></div>
-      <div class="passo"><h3>Prova e habilitação</h3><p>Faça a prova da Marinha preparado e conquiste a sua carteira.</p></div>
+      <div class="passo" data-revelar><h3>Matrícula</h3><p>Fale com a gente no WhatsApp e escolha o curso e a data.</p></div>
+      <div class="passo" data-revelar><h3>Estudo online</h3><p>Treine com os simulados da área do aluno, onde e quando quiser.</p></div>
+      <div class="passo" data-revelar><h3>Aula prática</h3><p>Pratique condução e manobras com instrutor, na água.</p></div>
+      <div class="passo" data-revelar><h3>Prova e habilitação</h3><p>Faça a prova da Marinha preparado e conquiste a sua carteira.</p></div>
     </div>
   </div>
 </section>
@@ -174,7 +218,7 @@
 
 <section style="padding:0 0 80px">
   <div class="container">
-    <div class="final">
+    <div class="final" data-revelar>
       <img src="/assets/img/logo-320.png" alt="" width="320" height="287">
       <h2>Pronto para navegar com a sua carteira?</h2>
       <p style="max-width:560px;margin:0 auto">Garanta a sua vaga ou comece agora pelo simulado grátis.</p>
@@ -191,6 +235,24 @@
   import { montarTopo, montarRodape, linkZap } from '/assets/js/escola.js';
   montarTopo('inicio'); montarRodape();
   document.querySelectorAll('[data-zap]').forEach(a => a.href = linkZap(a.dataset.zap));
+
+  // Seções surgem ao rolar e números contam quando aparecem
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const contar = el => {
+    const fim = Number(el.dataset.contar), suf = el.dataset.sufixo || '', t0 = performance.now(), dur = 1400;
+    const passo = t => { const p = Math.min(1, (t - t0) / dur), v = Math.round(fim * (1 - Math.pow(1 - p, 3)));
+      el.textContent = v.toLocaleString('pt-BR') + (p === 1 ? suf : ''); if (p < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  };
+  if (!calmo && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('visivel');
+      if (e.target.dataset.contar) contar(e.target);
+      obs.unobserve(e.target);
+    }), { threshold: .18 });
+    document.querySelectorAll('[data-revelar],[data-contar]').forEach((el, i) => { el.style.transitionDelay = (i % 4) * 90 + 'ms'; obs.observe(el); });
+  } else document.documentElement.classList.remove('js');
 </script>
 </body>
 </html>

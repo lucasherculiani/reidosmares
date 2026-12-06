@@ -4,8 +4,8 @@
              radial-gradient(700px 400px at 10% 110%,rgba(94,182,255,.18),transparent 60%),
              linear-gradient(180deg,#040c28 0%,#06123a 55%,#0b2a7a 100%)}
 .hero::before{content:"";position:absolute;inset:0;opacity:.07;background-image:radial-gradient(circle at 1px 1px,#fff 1px,transparent 0);background-size:26px 26px}
-.hero .container{position:relative;z-index:2;display:grid;gap:28px;align-items:center;padding:56px 0 140px}
-@media(min-width:960px){.hero .container{grid-template-columns:1.15fr .85fr;padding:88px 0 170px}}
+.hero .container{position:relative;z-index:2;display:grid;gap:28px;align-items:center;padding:56px 0 230px}
+@media(min-width:960px){.hero .container{grid-template-columns:1.15fr .85fr;padding:84px 0 280px}}
 .hero h1{color:#fff;font-weight:800;font-size:clamp(2.05rem,4.6vw,3.4rem);line-height:1.1}
 .hero h1 span{background:linear-gradient(90deg,#8cc8ff,#5eb6ff 45%,#dfe8f7);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p.lead{color:#c3d3ee;font-size:1.08rem;max-width:580px;margin:18px 0 26px}
@@ -18,9 +18,8 @@
 .brasao img{position:relative;width:min(430px,54vw);height:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45));animation:flutua 7s ease-in-out infinite}
 @keyframes flutua{50%{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.brasao img{animation:none}}
-.hero .ondas{position:absolute;left:0;right:0;bottom:-1px;z-index:1;width:100%;height:120px}
 
-.numeros{position:relative;z-index:3;margin-top:-86px}
+.numeros{position:relative;z-index:6;margin-top:-56px}
 .numeros .grade{display:grid;grid-template-columns:repeat(2,1fr);background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(6,18,58,.14);overflow:hidden}
 @media(min-width:900px){.numeros .grade{grid-template-columns:repeat(4,1fr)}}
 .numero{padding:24px 20px;border-right:1px solid var(--borda);border-bottom:1px solid var(--borda)}
@@ -89,3 +88,75 @@ details p{margin:12px 0 0;color:var(--texto-suave)}
 .final img{width:120px;height:auto;margin:0 auto 14px}
 .final h2{color:#fff}
 .final .acoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+
+/* ================= Mar animado do topo ================= */
+.mar{position:absolute;left:0;right:0;bottom:-1px;height:310px;z-index:1;overflow:hidden;pointer-events:none}
+.onda{position:absolute;left:0;bottom:0;width:4320px;background-repeat:repeat-x;background-size:1440px 100%;will-change:transform}
+.onda-3{height:190px;bottom:66px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='rgba(140,200,255,.13)' d='M0,60 C180,38 540,82 720,60 C900,38 1260,82 1440,60 V120 H0 Z'/%3E%3C/svg%3E");animation:mare 46s linear infinite}
+.onda-2{height:140px;bottom:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='rgba(62,130,255,.28)' d='M0,60 C180,42 540,78 720,60 C900,42 1260,78 1440,60 V120 H0 Z'/%3E%3C/svg%3E");animation:mare-volta 30s linear infinite}
+.onda-1{height:96px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0,60 C180,44 540,76 720,60 C900,44 1260,76 1440,60 V120 H0 Z'/%3E%3C/svg%3E");animation:mare 20s linear infinite}
+@keyframes mare{from{transform:translateX(0)}to{transform:translateX(-1440px)}}
+@keyframes mare-volta{from{transform:translateX(-1440px)}to{transform:translateX(0)}}
+
+/* barcos atravessando */
+.trilha{position:absolute;left:0;width:100%;will-change:transform}
+.t-lancha{bottom:96px;animation:atravessa 26s linear infinite;animation-delay:-6s}
+.t-jet{bottom:60px;animation:atravessa-volta 15s linear infinite;animation-delay:-3s}
+.t-veleiro{bottom:200px;animation:atravessa 90s linear infinite;animation-delay:-40s;opacity:.75}
+.lancha{width:340px;height:auto;display:block;margin-left:-340px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.jet{width:200px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));height:auto;display:block;transform:scaleX(-1)}
+.veleiro{width:58px;height:auto;display:block;margin-left:-58px}
+@keyframes atravessa{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 380px))}}
+@keyframes atravessa-volta{from{transform:translateX(100vw)}to{transform:translateX(-260px)}}
+.balanca{animation:balanca 2.6s ease-in-out infinite;transform-origin:50% 80%}
+.balanca.rapido{animation-duration:1.1s}
+@keyframes balanca{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-5px) rotate(1.6deg)}}
+.rastro path{stroke-dasharray:14 10;animation:espuma .9s linear infinite}
+@keyframes espuma{to{stroke-dashoffset:-24}}
+.spray{transform-origin:10px 55px;animation:spray .5s ease-in-out infinite alternate}
+@keyframes spray{from{opacity:.65;transform:scaleX(.9)}to{opacity:1;transform:scaleX(1.08)}}
+
+/* gaivotas */
+.gaivotas{position:absolute;inset:0}
+.gaivota{position:absolute;width:22px;fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.8;stroke-linecap:round;animation:voo 38s linear infinite}
+.gaivota path{animation:bater .6s ease-in-out infinite alternate;transform-origin:12px 6px}
+.g1{top:20px;animation-delay:-4s}.g2{top:6px;width:16px;animation-delay:-6s;animation-duration:42s}.g3{top:40px;width:14px;animation-delay:-22s;animation-duration:50s}
+@keyframes voo{from{transform:translateX(-40px)}to{transform:translateX(calc(100vw + 40px))}}
+@keyframes bater{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+
+/* brilhos na água */
+.brilhos{position:absolute;inset:0;transform:translateY(-40px)}
+.brilhos i{position:absolute;bottom:60px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:brilho 4s ease-in-out infinite}
+.brilhos i:nth-child(1){left:8%;bottom:96px;animation-delay:.2s}.brilhos i:nth-child(2){left:22%;bottom:70px;animation-delay:1.4s}
+.brilhos i:nth-child(3){left:37%;bottom:104px;animation-delay:2.6s}.brilhos i:nth-child(4){left:51%;bottom:80px;animation-delay:.8s}
+.brilhos i:nth-child(5){left:63%;bottom:110px;animation-delay:3.1s}.brilhos i:nth-child(6){left:74%;bottom:76px;animation-delay:1.9s}
+.brilhos i:nth-child(7){left:86%;bottom:98px;animation-delay:.5s}.brilhos i:nth-child(8){left:94%;bottom:72px;animation-delay:2.2s}
+@keyframes brilho{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1.6)}}
+
+/* reflexo de luz que passeia pelo céu do topo */
+.hero::after{content:"";position:absolute;inset:-20% -10% auto;height:70%;z-index:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(94,182,255,.18),transparent);animation:luz 14s ease-in-out infinite alternate}
+@keyframes luz{from{transform:translateX(-20%)}to{transform:translateX(30%)}}
+
+/* onda animada no fim da seção escura */
+#simulados{position:relative;overflow:hidden;padding-bottom:130px}
+.onda-secao{position:absolute;left:0;bottom:-1px;width:4320px;height:70px;background-repeat:repeat-x;background-size:1440px 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0,60 C180,46 540,74 720,60 C900,46 1260,74 1440,60 V120 H0 Z'/%3E%3C/svg%3E");animation:mare 24s linear infinite}
+#simulados .container{position:relative;z-index:1}
+
+/* revelar ao rolar (só quando o JS está ativo) */
+.js [data-revelar]{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.js [data-revelar].visivel{opacity:1;transform:none}
+
+/* celular: barcos menores */
+@media(max-width:700px){
+  .mar{height:250px}
+  .lancha{width:220px;margin-left:-220px}.jet{width:130px}
+  .t-lancha{bottom:78px}.t-jet{bottom:52px}.t-veleiro{bottom:160px}
+  .onda-3{height:150px;bottom:56px}.onda-2{height:116px;bottom:30px}.onda-1{height:80px}
+}
+/* quem prefere menos movimento: tudo parado */
+@media(prefers-reduced-motion:reduce){
+  .onda,.onda-secao,.trilha,.balanca,.rastro path,.spray,.gaivota,.gaivota path,.brilhos i,.hero::after{animation:none!important}
+  .t-lancha{transform:translateX(55vw)}.t-jet{transform:translateX(20vw)}.t-veleiro{transform:translateX(80vw)}
+}
