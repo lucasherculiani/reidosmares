@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /aluno/
+Sitemap: https://reidosmares.com.br/sitemap.xml

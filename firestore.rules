@@ -1,0 +1,52 @@
+rules_version = '2';
+// Regras de segurança do banco (Firestore) - Escola Náutica Rei dos Mares
+// - O banco de questões Premium só é entregue para aluno Premium ativo ou administrador.
+// - Só administradores liberam Premium, editam alunos e veem notas de todos.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function admin() { return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function perfil() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
+    function premium() {
+      return logado()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && perfil().get('premium', false) == true
+        && (perfil().get('premiumAte', null) == null || perfil().premiumAte > request.time);
+    }
+
+    // Textos da oferta e catálogo (lista de simulados, sem as questões): público
+    match /config/{id}  { allow read: if true; allow write: if admin(); }
+    match /meta/{id}    { allow read: if true; allow write: if admin(); }
+
+    // Questões Premium
+    match /simulados/{id} { allow read: if premium() || admin(); allow write: if admin(); }
+
+    // Administradores
+    match /admins/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || admin());
+      allow write: if admin();
+    }
+
+    // Perfil do aluno
+    match /usuarios/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || admin());
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'premium', 'criadoEm'])
+        && request.resource.data.premium == false;
+      allow update: if admin()
+        || (logado() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'ultimoAcesso']));
+      allow delete: if admin();
+    }
+
+    // Notas dos simulados
+    match /resultados/{id} {
+      allow create: if logado() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.acertos is int && request.resource.data.total is int;
+      allow read: if logado() && (resource.data.uid == request.auth.uid || admin());
+      allow update: if false;
+      allow delete: if admin();
+    }
+  }
+}

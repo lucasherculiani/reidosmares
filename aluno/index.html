@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Área do aluno | Escola Náutica Rei dos Mares</title>
+<meta name="description" content="Área do aluno da Escola Náutica Rei dos Mares: simulados de Arrais Amador e Motonauta com correção na hora.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/global.css">
+<style>
+  .barra-aluno{background:var(--espuma);border-bottom:1px solid var(--borda)}
+  .barra-aluno .container{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 0}
+  .ola{font-family:var(--fonte-titulo);font-weight:700;color:var(--mar-profundo)}
+  .busca{flex:1;min-width:200px;max-width:340px}
+  .busca input{width:100%;font:inherit;padding:.6em .9em;border:1.5px solid var(--borda);border-radius:999px}
+  .linha-filtros{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:18px 0}
+  .grupo-cat{margin:26px 0 10px;display:flex;align-items:baseline;gap:10px}
+  .grupo-cat h3{margin:0}
+  .grupo-cat span{color:var(--texto-suave);font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="topo"></div>
+<div id="app"><div class="container"><div class="carregando">Carregando…</div></div></div>
+<div id="rodape"></div>
+
+<script type="module">
+import { montarTopo, montarRodape, esc, toast } from '/assets/js/escola.js';
+import { iniciarSimulado, htmlChamadaPremium } from '/assets/js/quiz.js';
+import {
+  configurado, auth, db, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, updateProfile, doc, getDoc, setDoc, updateDoc, addDoc, collection, getDocs,
+  query, where, serverTimestamp, lerConfig, erroAuth
+} from '/assets/js/firebase.js';
+
+montarTopo('aluno'); montarRodape();
+const app = document.getElementById('app');
+
+if (!configurado) {
+  app.innerHTML = `<div class="container"><div class="caixa-login"><h2>Área do aluno</h2><p>A área do aluno está sendo ativada. Enquanto isso, faça os <a href="/gratis/">simulados grátis</a>.</p></div></div>`;
+  throw new Error('Firebase não configurado');
+}
+
+let usuario = null, perfil = null, catalogo = null, cfg = null, resultados = [];
+let filtroCat = 'Todos', textoBusca = '', aba = 'simulados';
+let cadastrando = false; // evita carregar o painel antes de gravar o perfil novo
+
+// ---------- Utilidades ----------
+const ehPremium = () => {
+  if (!perfil?.premium) return false;
+  if (!perfil.premiumAte) return true;
+  return perfil.premiumAte.toDate() > new Date();
+};
+const dataBR = ts => ts?.toDate ? ts.toDate().toLocaleDateString('pt-BR') : '';
+const melhorNota = id => {
+  const rs = resultados.filter(r => r.simuladoId === id);
+  return rs.length ? Math.max(...rs.map(r => Math.round(r.acertos / r.total * 100))) : null;
+};
+
+// ---------- Telas de acesso ----------
+function telaAcesso(modo = 'entrar', msg = '') {
+  const titulos = { entrar: 'Entrar na área do aluno', cadastrar: 'Criar minha conta', esqueci: 'Recuperar senha' };
+  app.innerHTML = `
+  <div class="container">
+    <div class="caixa-login">
+      <span class="rotulo">Área do aluno</span>
+      <h2>${titulos[modo]}</h2>
+      ${msg}
+      <form id="formAcesso" novalidate>
+        ${modo === 'cadastrar' ? `
+          <div class="campo"><label for="nome">Nome completo</label><input id="nome" required autocomplete="name"></div>
+          <div class="campo"><label for="tel">WhatsApp</label><input id="tel" required inputmode="tel" placeholder="(41) 99999-9999" autocomplete="tel"></div>` : ''}
+        <div class="campo"><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email"></div>
+        ${modo !== 'esqueci' ? `<div class="campo"><label for="senha">Senha</label><input id="senha" type="password" required minlength="6" autocomplete="${modo === 'cadastrar' ? 'new-password' : 'current-password'}"></div>` : ''}
+        <div id="erroAcesso"></div>
+        <button class="btn btn-azul btn-bloco" id="btnAcesso">${modo === 'entrar' ? 'Entrar' : modo === 'cadastrar' ? 'Criar conta' : 'Enviar link de recuperação'}</button>
+      </form>
+      <p style="margin-top:16px;font-size:.95rem">
+        ${modo !== 'entrar' ? '<button class="link-botao" data-modo="entrar">Já tenho conta</button><br>' : ''}
+        ${modo !== 'cadastrar' ? 'Ainda não tem conta? <button class="link-botao" data-modo="cadastrar">Criar conta grátis</button><br>' : ''}
+        ${modo === 'entrar' ? '<button class="link-botao" data-modo="esqueci">Esqueci minha senha</button>' : ''}
+      </p>
+      <p style="font-size:.9rem;color:var(--texto-suave)">Quer só testar? <a href="/gratis/">Faça os simulados grátis</a>.</p>
+    </div>
+  </div>`;
+  app.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => telaAcesso(b.dataset.modo));
+  document.getElementById('formAcesso').onsubmit = async e => {
+    e.preventDefault();
+    const btn = document.getElementById('btnAcesso'), err = document.getElementById('erroAcesso');
+    const email = document.getElementById('email').value.trim();
+    const senha = document.getElementById('senha')?.value || '';
+    err.innerHTML = ''; btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Aguarde…';
+    try {
+      if (modo === 'entrar') await signInWithEmailAndPassword(auth, email, senha);
+      if (modo === 'cadastrar') {
+        const nome = document.getElementById('nome').value.trim();
+        const telefone = document.getElementById('tel').value.trim();
+        if (nome.length < 3) throw { code: 'nome' };
+        if (telefone.replace(/\D/g, '').length < 10) throw { code: 'tel' };
+        cadastrando = true;
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, senha);
+          await updateProfile(cred.user, { displayName: nome });
+          await setDoc(doc(db, 'usuarios', cred.user.uid), { nome, telefone, email, premium: false, criadoEm: serverTimestamp() });
+          cadastrando = false;
+          await carregar(cred.user);
+        } finally { cadastrando = false; }
+      }
+      if (modo === 'esqueci') {
+        await sendPasswordResetEmail(auth, email);
+        telaAcesso('entrar', '<div class="aviso ok">Enviamos um link para o seu e-mail. Confira também o spam.</div>');
+      }
+    } catch (ex) {
+      const extra = { nome: 'Digite o seu nome completo.', tel: 'Digite um WhatsApp com DDD.' };
+      err.innerHTML = `<div class="aviso erro">${extra[ex.code] || erroAuth(ex)}</div>`;
+      btn.disabled = false; btn.textContent = txt;
+    }
+  };
+}
+
+// ---------- Carregamento após login ----------
+async function carregar(u) {
+  app.innerHTML = '<div class="container"><div class="carregando">Carregando seus simulados…</div></div>';
+  const ref = doc(db, 'usuarios', u.uid);
+  let s = await getDoc(ref);
+  if (!s.exists()) {
+    // conta criada sem perfil (ex.: cadastro interrompido)
+    await setDoc(ref, { nome: u.displayName || u.email.split('@')[0], telefone: '', email: u.email, premium: false, criadoEm: serverTimestamp() });
+    s = await getDoc(ref);
+  }
+  perfil = s.data();
+  updateDoc(ref, { ultimoAcesso: serverTimestamp() }).catch(() => {});
+  const [cat, conf, res] = await Promise.all([
+    getDoc(doc(db, 'meta', 'catalogo')),
+    lerConfig(),
+    getDocs(query(collection(db, 'resultados'), where('uid', '==', u.uid))),
+  ]);
+  catalogo = cat.exists() ? cat.data() : { categorias: [], itens: [] };
+  cfg = conf;
+  resultados = res.docs.map(d => d.data()).sort((a, b) => (b.data?.seconds || 0) - (a.data?.seconds || 0));
+  painel();
+}
+
+// ---------- Painel do aluno ----------
+function painel() {
+  const premium = ehPremium();
+  app.innerHTML = `
+  <div class="barra-aluno"><div class="container">
+    <div class="ola">Olá, ${esc((perfil.nome || '').split(' ')[0])}!
+      ${premium ? `<span class="selo premium">★ Premium${perfil.premiumAte ? ' até ' + dataBR(perfil.premiumAte) : ''}</span>` : '<span class="selo gratis">Conta gratuita</span>'}
+    </div>
+    <div class="abas">
+      <button class="aba ${aba === 'simulados' ? 'ativa' : ''}" data-aba="simulados">Simulados</button>
+      <button class="aba ${aba === 'desempenho' ? 'ativa' : ''}" data-aba="desempenho">Meu desempenho</button>
+      <button class="aba" id="sair">Sair</button>
+    </div>
+  </div></div>
+  <main class="secao" style="padding-top:28px"><div class="container" id="conteudo"></div></main>`;
+  app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; painel(); });
+  document.getElementById('sair').onclick = () => signOut(auth);
+  aba === 'simulados' ? telaSimulados() : telaDesempenho();
+}
+
+function telaSimulados() {
+  const premium = ehPremium();
+  const c = document.getElementById('conteudo');
+  const cats = catalogo.categorias || [];
+  const contagem = Object.fromEntries(cats.map(k => [k, catalogo.itens.filter(i => i.categoria === k).length]));
+  c.innerHTML = `
+    ${premium ? '' : `<div class="faixa-premium"><span>🔒 Sua conta é gratuita. Faça os <a href="/gratis/">3 simulados grátis</a> ou libere todos com o Premium.</span><button class="btn btn-ouro btn-pequeno" id="verPremium">Quero ser Premium</button></div>`}
+    <h2 style="margin-bottom:4px">Simulados</h2>
+    <p class="sub">${catalogo.itens.length} simulados com correção na hora. Escolha um assunto e comece.</p>
+    <div class="linha-filtros">
+      <div class="abas" id="cats">
+        ${['Todos', ...cats].map(k => `<button class="aba ${k === filtroCat ? 'ativa' : ''}" data-cat="${esc(k)}">${esc(k)}<span class="n">${k === 'Todos' ? catalogo.itens.length : contagem[k]}</span></button>`).join('')}
+      </div>
+      <div class="busca"><input id="busca" placeholder="Pesquisar simulado…" value="${esc(textoBusca)}"></div>
+    </div>
+    <div id="listas"></div>
+    <div id="areaQuiz"></div>`;
+  document.getElementById('verPremium')?.addEventListener('click', () => modalPremium());
+  c.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { filtroCat = b.dataset.cat; telaSimulados(); });
+  const busca = document.getElementById('busca');
+  busca.oninput = () => { textoBusca = busca.value; desenharListas(); };
+  desenharListas();
+
+  function desenharListas() {
+    const t = textoBusca.trim().toLowerCase();
+    const visiveis = catalogo.itens.filter(i => (filtroCat === 'Todos' || i.categoria === filtroCat) &&
+      (!t || (i.titulo + ' ' + (i.subtitulo || '')).toLowerCase().includes(t)));
+    const grupos = (filtroCat === 'Todos' ? cats : [filtroCat]).map(k => [k, visiveis.filter(i => i.categoria === k)]).filter(g => g[1].length);
+    document.getElementById('listas').innerHTML = grupos.length ? grupos.map(([k, itens]) => `
+      <div class="grupo-cat"><h3>${esc(k)}</h3><span>${itens.length} simulado${itens.length > 1 ? 's' : ''}</span></div>
+      <div class="lista-sim">${itens.map(i => {
+        const nota = melhorNota(i.id);
+        return `<button class="sim ${premium ? '' : 'bloqueado'}" data-id="${i.id}">
+          <span class="cat">${esc(i.categoria)}</span>
+          <span class="tit">${esc(i.titulo)}</span>
+          ${i.subtitulo ? `<span style="font-size:.88rem;color:var(--texto-suave)">${esc(i.subtitulo)}</span>` : ''}
+          <span class="rodape-sim"><span>${i.total} questões</span>
+            ${premium ? (nota !== null ? `<span class="selo feito">Melhor nota ${nota}%</span>` : '<span>Iniciar →</span>') : '<span class="selo premium">🔒 Premium</span>'}</span>
+        </button>`;
+      }).join('')}</div>`).join('') : '<p class="aviso info">Nenhum simulado encontrado.</p>';
+    document.querySelectorAll('#listas .sim').forEach(b => b.onclick = () => abrir(b.dataset.id));
+  }
+}
+
+async function abrir(id) {
+  if (!ehPremium()) return modalPremium();
+  const item = catalogo.itens.find(i => i.id === id);
+  const area = document.getElementById('conteudo');
+  area.innerHTML = '<div class="carregando">Abrindo simulado…</div>';
+  try {
+    const s = await getDoc(doc(db, 'simulados', id));
+    if (!s.exists()) throw new Error('não encontrado');
+    const sim = { id, ...s.data() };
+    iniciarSimulado(area, sim, {
+      voltar: () => { aba = 'simulados'; painel(); },
+      aoTerminar: async r => {
+        const reg = { uid: usuario.uid, nome: perfil.nome || '', email: perfil.email || '', simuladoId: id, titulo: item?.titulo || sim.titulo,
+          categoria: item?.categoria || sim.categoria || '', acertos: r.acertos, total: r.total, respondidas: r.respondidas, data: serverTimestamp() };
+        try {
+          await addDoc(collection(db, 'resultados'), reg);
+          resultados.unshift({ ...reg, data: { seconds: Date.now() / 1000, toDate: () => new Date() } });
+          toast('Nota salva no seu desempenho.');
+        } catch { toast('Não foi possível salvar a nota. Verifique a internet.'); }
+      },
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    area.innerHTML = `<div class="aviso erro">Não foi possível abrir este simulado. ${e.code === 'permission-denied' ? 'Seu acesso Premium pode ter vencido.' : 'Tente novamente.'}</div>
+      <button class="btn btn-contorno" onclick="location.reload()">Voltar</button>`;
+  }
+}
+
+function telaDesempenho() {
+  const c = document.getElementById('conteudo');
+  const feitos = resultados.length;
+  const media = feitos ? Math.round(resultados.reduce((s, r) => s + r.acertos / r.total, 0) / feitos * 100) : 0;
+  const unicos = new Set(resultados.map(r => r.simuladoId)).size;
+  const porCat = {};
+  resultados.forEach(r => { (porCat[r.categoria] ||= []).push(r.acertos / r.total); });
+  c.innerHTML = `
+    <h2>Meu desempenho</h2>
+    <div class="kpis" style="margin:18px 0 24px">
+      <div class="kpi"><b>${feitos}</b><span>simulados feitos</span></div>
+      <div class="kpi"><b>${unicos}</b><span>simulados diferentes</span></div>
+      <div class="kpi"><b>${media}%</b><span>média de acertos</span></div>
+      <div class="kpi"><b>${catalogo.itens.length - unicos}</b><span>ainda por fazer</span></div>
+    </div>
+    ${Object.keys(porCat).length ? `<h3>Por assunto</h3><div class="tabela-wrap" style="margin-bottom:24px"><table class="tabela"><thead><tr><th>Assunto</th><th>Feitos</th><th>Média</th></tr></thead><tbody>
+      ${Object.entries(porCat).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.length}</td><td>${Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100)}%</td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+    <h3>Histórico</h3>
+    ${feitos ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Simulado</th><th>Acertos</th><th>Nota</th></tr></thead><tbody>
+      ${resultados.map(r => `<tr><td>${r.data?.toDate ? r.data.toDate().toLocaleDateString('pt-BR') : ''}</td><td>${esc(r.titulo)}</td><td>${r.acertos}/${r.total}</td><td><b>${Math.round(r.acertos / r.total * 100)}%</b></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="aviso info">Você ainda não terminou nenhum simulado. Suas notas aparecem aqui.</p>'}`;
+}
+
+function modalPremium() {
+  const f = document.createElement('div');
+  f.className = 'modal-fundo';
+  f.innerHTML = `<div class="modal" style="padding:0;background:transparent">${htmlChamadaPremium(cfg, { contexto: 'cadastro na área do aluno' })}
+    <p style="text-align:center;margin-top:12px"><button class="btn btn-claro btn-pequeno" id="fecharModal">Agora não</button></p></div>`;
+  f.querySelector('.cta-premium').style.marginTop = '0';
+  f.querySelectorAll('a[href="/aluno/"]').forEach(a => a.remove());
+  f.onclick = e => { if (e.target === f || e.target.id === 'fecharModal') f.remove(); };
+  document.body.appendChild(f);
+}
+
+onAuthStateChanged(auth, u => {
+  usuario = u;
+  if (u && cadastrando) return;
+  if (u) carregar(u).catch(e => { console.error(e); app.innerHTML = '<div class="container"><div class="aviso erro">Erro ao carregar. Recarregue a página.</div></div>'; });
+  else telaAcesso('entrar');
+});
+</script>
+</body>
+</html>

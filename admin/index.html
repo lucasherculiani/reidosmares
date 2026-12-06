@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel da escola | Rei dos Mares</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/global.css">
+<style>
+  body{background:#f3f6f9}
+  .adm-topo{background:var(--mar-profundo);color:#fff}
+  .adm-topo .container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+  .adm-abas{background:#fff;border-bottom:1px solid var(--borda);position:sticky;top:0;z-index:20}
+  .adm-abas .abas{padding:10px 0}
+  .bloco{background:#fff;border:1px solid var(--borda);border-radius:var(--raio);padding:20px;margin-bottom:18px}
+  .bloco h3{margin-bottom:12px}
+  .linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .linha input[type=search]{font:inherit;padding:.55em .9em;border:1.5px solid var(--borda);border-radius:999px;min-width:240px}
+  .dois{display:grid;gap:18px;grid-template-columns:1fr}
+  @media(min-width:1024px){.dois{grid-template-columns:1fr 1fr}}
+  .acoes-td{display:flex;gap:6px;flex-wrap:wrap}
+  .acoes-td button{font-size:.78rem;padding:.4em .7em}
+  .mini{font-size:.82rem;color:var(--texto-suave)}
+  .barra-h{height:8px;background:var(--espuma);border-radius:9px;overflow:hidden;min-width:80px}
+  .barra-h i{display:block;height:100%;background:var(--oceano)}
+</style>
+</head>
+<body>
+<div id="app"><div class="container"><div class="carregando">Carregando painel…</div></div></div>
+
+<script type="module">
+import { esc, toast, linkZap } from '/assets/js/escola.js';
+import {
+  configurado, auth, db, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp, Timestamp,
+  writeBatch, lerConfig, erroAuth, CONFIG_PADRAO
+} from '/assets/js/firebase.js';
+
+const app = document.getElementById('app');
+if (!configurado) { app.innerHTML = '<div class="container"><div class="caixa-login"><h2>Painel da escola</h2><p>O Firebase ainda não foi configurado.</p></div></div>'; throw new Error('sem firebase'); }
+
+let eu = null, usuarios = [], resultados = [], catalogo = { categorias: [], itens: [] }, cfg = {}, admins = [];
+let aba = 'geral', buscaAlunos = '', buscaRes = '';
+
+// ---------- utilidades ----------
+const dataBR = ts => ts?.toDate ? ts.toDate().toLocaleDateString('pt-BR') : '';
+const dataHoraBR = ts => ts?.toDate ? ts.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+const pct = r => Math.round((r.acertos / r.total) * 100);
+const premiumAtivo = u => u.premium && (!u.premiumAte || u.premiumAte.toDate() > new Date());
+const statusPremium = u => {
+  if (!u.premium) return '<span class="selo gratis">Gratuito</span>';
+  if (!u.premiumAte) return '<span class="selo premium">★ Premium (sem vencimento)</span>';
+  return premiumAtivo(u) ? `<span class="selo premium">★ Premium até ${dataBR(u.premiumAte)}</span>` : `<span class="selo" style="background:var(--errado-fundo);color:#9b2c2c">Venceu em ${dataBR(u.premiumAte)}</span>`;
+};
+function baixarCSV(nome, linhas) {
+  const csv = '﻿' + linhas.map(l => l.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = nome; a.click();
+}
+function modal(html) {
+  const f = document.createElement('div'); f.className = 'modal-fundo';
+  f.innerHTML = `<div class="modal">${html}</div>`;
+  f.addEventListener('click', e => { if (e.target === f || e.target.closest('[data-fechar]')) f.remove(); });
+  document.body.appendChild(f); return f;
+}
+const zapAluno = t => { const n = (t || '').replace(/\D/g, ''); return n.length >= 10 ? `https://wa.me/${n.startsWith('55') ? n : '55' + n}` : ''; };
+
+// ---------- login ----------
+function telaLogin(msg = '') {
+  app.innerHTML = `<div class="container"><div class="caixa-login">
+    <img src="/assets/img/logo-140.png" alt="" style="width:56px;margin-bottom:10px">
+    <span class="rotulo">Acesso da escola</span><h2>Painel administrativo</h2>${msg}
+    <form id="f"><div class="campo"><label>E-mail</label><input id="em" type="email" required autocomplete="username"></div>
+    <div class="campo"><label>Senha</label><input id="se" type="password" required autocomplete="current-password"></div>
+    <div id="er"></div><button class="btn btn-azul btn-bloco" id="b">Entrar</button></form>
+    <p style="margin-top:14px"><button class="link-botao" id="esq">Esqueci a senha</button> · <a href="/">Voltar ao site</a></p></div></div>`;
+  document.getElementById('f').onsubmit = async e => {
+    e.preventDefault(); const b = document.getElementById('b'); b.disabled = true;
+    try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('se').value); }
+    catch (ex) { document.getElementById('er').innerHTML = `<div class="aviso erro">${erroAuth(ex)}</div>`; b.disabled = false; }
+  };
+  document.getElementById('esq').onclick = async () => {
+    const em = document.getElementById('em').value.trim();
+    if (!em) return toast('Digite o e-mail primeiro.');
+    try { await sendPasswordResetEmail(auth, em); toast('Link de recuperação enviado.'); } catch (ex) { toast(erroAuth(ex)); }
+  };
+}
+
+// ---------- carga dos dados ----------
+async function carregarTudo() {
+  const [us, rs, cat, conf, ad] = await Promise.all([
+    getDocs(collection(db, 'usuarios')), getDocs(collection(db, 'resultados')), getDoc(doc(db, 'meta', 'catalogo')),
+    lerConfig(), getDocs(collection(db, 'admins')),
+  ]);
+  usuarios = us.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
+  resultados = rs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.data?.seconds || 0) - (a.data?.seconds || 0));
+  catalogo = cat.exists() ? cat.data() : { categorias: [], itens: [] };
+  cfg = conf; admins = ad.docs.map(d => ({ uid: d.id, ...d.data() }));
+}
+
+function casca() {
+  const abas = [['geral', 'Visão geral'], ['alunos', 'Alunos'], ['resultados', 'Resultados'], ['banco', 'Banco de questões'], ['config', 'Oferta Premium'], ['admins', 'Administradores']];
+  app.innerHTML = `
+  <div class="adm-topo"><div class="container">
+    <a class="marca" href="/" target="_blank"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Painel da escola</small></span></a>
+    <div style="display:flex;gap:10px;align-items:center"><span class="mini" style="color:#cfe0f0">${esc(eu.email)}</span>
+    <button class="btn btn-claro btn-pequeno" id="atualizar">Atualizar</button><button class="btn btn-claro btn-pequeno" id="sair">Sair</button></div>
+  </div></div>
+  <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}</div></div></div>
+  <main class="container" style="padding:24px 0 60px" id="c"></main>`;
+  app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; casca(); });
+  document.getElementById('sair').onclick = () => signOut(auth);
+  document.getElementById('atualizar').onclick = async () => { await carregarTudo(); casca(); toast('Dados atualizados.'); };
+  ({ geral, alunos, resultados: telaResultados, banco, config, admins: telaAdmins })[aba]();
+}
+
+// ---------- visão geral ----------
+function geral() {
+  const c = document.getElementById('c');
+  const ativos = usuarios.filter(premiumAtivo).length;
+  const semana = Date.now() / 1000 - 7 * 86400;
+  const novos = usuarios.filter(u => (u.criadoEm?.seconds || 0) > semana).length;
+  const media = resultados.length ? Math.round(resultados.reduce((s, r) => s + r.acertos / r.total, 0) / resultados.length * 100) : 0;
+  const vencendo = usuarios.filter(u => premiumAtivo(u) && u.premiumAte && u.premiumAte.toDate() - new Date() < 15 * 86400000);
+  const gratis = usuarios.filter(u => !premiumAtivo(u)).slice(0, 8);
+  const porSim = {};
+  resultados.forEach(r => { (porSim[r.titulo] ||= []).push(r.acertos / r.total); });
+  const top = Object.entries(porSim).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+  const dificeis = Object.entries(porSim).filter(x => x[1].length >= 3).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1]).slice(0, 6);
+  c.innerHTML = `
+    <div class="kpis" style="margin-bottom:18px">
+      <div class="kpi"><b>${usuarios.length}</b><span>alunos cadastrados · ${novos} nesta semana</span></div>
+      <div class="kpi"><b>${ativos}</b><span>Premium ativos</span></div>
+      <div class="kpi"><b>${resultados.length}</b><span>simulados finalizados</span></div>
+      <div class="kpi"><b>${media}%</b><span>média geral de acertos</span></div>
+    </div>
+    <div class="dois">
+      <div class="bloco"><h3>Contas gratuitas recentes</h3><p class="mini">Bons contatos para oferecer o Premium.</p>
+        ${gratis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${gratis.map(u => `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${dataBR(u.criadoEm)}</span></td>
+          <td>${zapAluno(u.telefone) ? `<a class="btn btn-zap btn-pequeno" target="_blank" href="${zapAluno(u.telefone)}?text=${encodeURIComponent(`Olá, ${(u.nome || '').split(' ')[0]}! Aqui é da Escola Náutica Rei dos Mares. Vi que você criou sua conta nos simulados. Posso te mostrar o acesso Premium?`)}">WhatsApp</a>` : ''}</td>
+          <td><button class="btn btn-ouro btn-pequeno" data-premium="${u.uid}">Liberar</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mini">Nenhuma conta gratuita.</p>'}
+      </div>
+      <div class="bloco"><h3>Premium vencendo em 15 dias</h3>
+        ${vencendo.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${vencendo.map(u => `<tr><td><b>${esc(u.nome)}</b></td><td>${dataBR(u.premiumAte)}</td><td><button class="btn btn-ouro btn-pequeno" data-premium="${u.uid}">Renovar</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mini">Nenhum acesso vencendo.</p>'}
+      </div>
+      <div class="bloco"><h3>Simulados mais feitos</h3>
+        ${top.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${top.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.length}×</td></tr>`).join('')}</tbody></table></div>` : '<p class="mini">Ainda sem resultados.</p>'}
+      </div>
+      <div class="bloco"><h3>Simulados com menor média</h3><p class="mini">Onde os alunos mais erram (mínimo de 3 tentativas).</p>
+        ${dificeis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${dificeis.map(([k, m]) => `<tr><td>${esc(k)}</td><td>${Math.round(m * 100)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="mini">Ainda sem dados suficientes.</p>'}
+      </div>
+    </div>
+    <div class="bloco"><h3>Últimos resultados</h3>${tabelaResultados(resultados.slice(0, 12))}</div>`;
+  ligarBotoes(c);
+}
+
+// ---------- alunos ----------
+function alunos() {
+  const c = document.getElementById('c');
+  const t = buscaAlunos.toLowerCase();
+  const lista = usuarios.filter(u => !t || [u.nome, u.email, u.telefone].join(' ').toLowerCase().includes(t));
+  c.innerHTML = `<div class="bloco">
+    <div class="linha"><h3 style="margin:0">Alunos (${lista.length})</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="bA" placeholder="Buscar por nome, e-mail ou WhatsApp" value="${esc(buscaAlunos)}">
+      <button class="btn btn-contorno btn-pequeno" id="csvA">Exportar planilha</button></div></div>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Aluno</th><th>WhatsApp</th><th>Cadastro</th><th>Acesso</th><th>Simulados</th><th>Média</th><th>Ações</th></tr></thead><tbody>
+    ${lista.map(u => {
+      const rs = resultados.filter(r => r.uid === u.uid);
+      const m = rs.length ? Math.round(rs.reduce((s, r) => s + r.acertos / r.total, 0) / rs.length * 100) : null;
+      return `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${esc(u.email)}</span></td>
+        <td>${zapAluno(u.telefone) ? `<a href="${zapAluno(u.telefone)}" target="_blank">${esc(u.telefone)}</a>` : esc(u.telefone || '-')}</td>
+        <td>${dataBR(u.criadoEm)}</td><td>${statusPremium(u)}</td><td>${rs.length}</td><td>${m === null ? '-' : m + '%'}</td>
+        <td><div class="acoes-td"><button class="btn btn-ouro" data-premium="${u.uid}">Premium</button><button class="btn btn-contorno" data-hist="${u.uid}">Histórico</button>
+        <button class="btn btn-contorno" data-editar="${u.uid}">Editar</button><button class="btn btn-perigo" data-excluir="${u.uid}">Excluir</button></div></td></tr>`;
+    }).join('') || '<tr><td colspan="7">Nenhum aluno encontrado.</td></tr>'}
+    </tbody></table></div></div>`;
+  const b = document.getElementById('bA');
+  b.oninput = () => { buscaAlunos = b.value; alunos(); const n = document.getElementById('bA'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  document.getElementById('csvA').onclick = () => baixarCSV('alunos-rei-dos-mares.csv', [['Nome', 'E-mail', 'WhatsApp', 'Cadastro', 'Premium', 'Premium até', 'Simulados feitos'],
+    ...usuarios.map(u => [u.nome, u.email, u.telefone, dataBR(u.criadoEm), premiumAtivo(u) ? 'Sim' : 'Não', u.premiumAte ? dataBR(u.premiumAte) : (u.premium ? 'Sem vencimento' : ''), resultados.filter(r => r.uid === u.uid).length])]);
+  ligarBotoes(c);
+}
+
+function ligarBotoes(c) {
+  c.querySelectorAll('[data-premium]').forEach(b => b.onclick = () => modalPremium(b.dataset.premium));
+  c.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => modalHistorico(b.dataset.hist));
+  c.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => modalEditar(b.dataset.editar));
+  c.querySelectorAll('[data-excluir]').forEach(b => b.onclick = () => excluir(b.dataset.excluir));
+}
+
+function modalPremium(uid) {
+  const u = usuarios.find(x => x.uid === uid);
+  const m = modal(`<h3>Acesso Premium</h3><p><b>${esc(u.nome)}</b><br><span class="mini">${esc(u.email)}</span></p><p>Situação atual: ${statusPremium(u)}</p>
+    <div class="campo"><label>Liberar por</label><select id="dur">
+      <option value="30">30 dias</option><option value="90">3 meses</option><option value="180" selected>6 meses</option><option value="365">1 ano</option>
+      <option value="data">Até uma data específica</option><option value="sempre">Sem vencimento</option></select></div>
+    <div class="campo oculto" id="cData"><label>Válido até</label><input type="date" id="ate"></div>
+    <div class="campo"><label>Observação (opcional)</label><input id="obs" placeholder="Ex.: pagou via Pix em 05/12" value="${esc(u.premiumObs || '')}"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:8px">
+      ${u.premium ? '<button class="btn btn-perigo btn-pequeno" id="rem">Remover Premium</button>' : '<span></span>'}
+      <div style="display:flex;gap:8px"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-ouro btn-pequeno" id="ok">Liberar acesso</button></div></div>`);
+  const dur = m.querySelector('#dur');
+  dur.onchange = () => m.querySelector('#cData').classList.toggle('oculto', dur.value !== 'data');
+  m.querySelector('#ok').onclick = async () => {
+    let ate = null;
+    if (dur.value === 'data') { const v = m.querySelector('#ate').value; if (!v) return toast('Escolha a data.'); ate = new Date(v + 'T23:59:59'); }
+    else if (dur.value !== 'sempre') {
+      // se ainda está ativo, soma a partir do vencimento atual
+      const base = premiumAtivo(u) && u.premiumAte ? u.premiumAte.toDate() : new Date();
+      ate = new Date(base.getTime() + Number(dur.value) * 86400000);
+    }
+    const dados = { premium: true, premiumAte: ate ? Timestamp.fromDate(ate) : null, premiumObs: m.querySelector('#obs').value.trim(), premiumLiberadoEm: serverTimestamp(), premiumLiberadoPor: eu.email };
+    try { await updateDoc(doc(db, 'usuarios', uid), dados); Object.assign(u, dados, { premiumAte: dados.premiumAte }); m.remove(); toast('Premium liberado!'); casca(); }
+    catch (e) { toast('Erro ao salvar: ' + (e.code || e.message)); }
+  };
+  m.querySelector('#rem')?.addEventListener('click', async () => {
+    if (!confirm('Remover o acesso Premium deste aluno?')) return;
+    try { await updateDoc(doc(db, 'usuarios', uid), { premium: false, premiumAte: null }); Object.assign(u, { premium: false, premiumAte: null }); m.remove(); toast('Premium removido.'); casca(); }
+    catch (e) { toast('Erro: ' + (e.code || e.message)); }
+  });
+}
+
+function modalHistorico(uid) {
+  const u = usuarios.find(x => x.uid === uid);
+  const rs = resultados.filter(r => r.uid === uid);
+  modal(`<h3>Histórico de ${esc(u.nome)}</h3>${rs.length ? tabelaResultados(rs, false) : '<p class="mini">Nenhum simulado finalizado ainda.</p>'}
+    <p style="text-align:right;margin-top:12px"><button class="btn btn-contorno btn-pequeno" data-fechar>Fechar</button></p>`);
+}
+
+function modalEditar(uid) {
+  const u = usuarios.find(x => x.uid === uid);
+  const m = modal(`<h3>Editar aluno</h3>
+    <div class="campo"><label>Nome</label><input id="n" value="${esc(u.nome)}"></div>
+    <div class="campo"><label>WhatsApp</label><input id="t" value="${esc(u.telefone || '')}"></div>
+    <p class="mini">O e-mail é o login do aluno e não pode ser alterado por aqui.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-azul btn-pequeno" id="s">Salvar</button></div>`);
+  m.querySelector('#s').onclick = async () => {
+    const d = { nome: m.querySelector('#n').value.trim(), telefone: m.querySelector('#t').value.trim() };
+    try { await updateDoc(doc(db, 'usuarios', uid), d); Object.assign(u, d); m.remove(); toast('Salvo!'); casca(); } catch (e) { toast('Erro: ' + (e.code || e.message)); }
+  };
+}
+
+async function excluir(uid) {
+  const u = usuarios.find(x => x.uid === uid);
+  if (!confirm(`Excluir o cadastro de ${u.nome}? As notas dele também serão apagadas. Esta ação não pode ser desfeita.`)) return;
+  try {
+    const rs = resultados.filter(r => r.uid === uid);
+    for (let i = 0; i < rs.length; i += 400) { const b = writeBatch(db); rs.slice(i, i + 400).forEach(r => b.delete(doc(db, 'resultados', r.id))); await b.commit(); }
+    await deleteDoc(doc(db, 'usuarios', uid));
+    usuarios = usuarios.filter(x => x.uid !== uid); resultados = resultados.filter(r => r.uid !== uid);
+    toast('Cadastro excluído.'); casca();
+  } catch (e) { toast('Erro: ' + (e.code || e.message)); }
+}
+
+// ---------- resultados ----------
+function tabelaResultados(rs, comAluno = true) {
+  if (!rs.length) return '<p class="mini">Nenhum resultado ainda.</p>';
+  return `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th>${comAluno ? '<th>Aluno</th>' : ''}<th>Simulado</th><th>Acertos</th><th>Nota</th></tr></thead><tbody>
+    ${rs.map(r => `<tr><td>${dataHoraBR(r.data)}</td>${comAluno ? `<td>${esc(r.nome)}</td>` : ''}<td>${esc(r.titulo)}<br><span class="mini">${esc(r.categoria)}</span></td><td>${r.acertos}/${r.total}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><b>${pct(r)}%</b><div class="barra-h"><i style="width:${pct(r)}%;background:${pct(r) >= 50 ? 'var(--certo)' : 'var(--errado)'}"></i></div></div></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function telaResultados() {
+  const c = document.getElementById('c');
+  const t = buscaRes.toLowerCase();
+  const lista = resultados.filter(r => !t || [r.nome, r.titulo, r.categoria].join(' ').toLowerCase().includes(t));
+  c.innerHTML = `<div class="bloco"><div class="linha"><h3 style="margin:0">Resultados (${lista.length})</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="bR" placeholder="Buscar aluno ou simulado" value="${esc(buscaRes)}"><button class="btn btn-contorno btn-pequeno" id="csvR">Exportar planilha</button></div></div>
+    ${tabelaResultados(lista)}</div>`;
+  const b = document.getElementById('bR');
+  b.oninput = () => { buscaRes = b.value; telaResultados(); const n = document.getElementById('bR'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  document.getElementById('csvR').onclick = () => baixarCSV('resultados-rei-dos-mares.csv', [['Data', 'Aluno', 'E-mail', 'Categoria', 'Simulado', 'Acertos', 'Total', 'Nota %'],
+    ...resultados.map(r => [dataHoraBR(r.data), r.nome, r.email, r.categoria, r.titulo, r.acertos, r.total, pct(r)])]);
+}
+
+// ---------- banco de questões ----------
+function banco() {
+  const c = document.getElementById('c');
+  const totalQ = catalogo.itens.reduce((s, i) => s + (i.total || 0), 0);
+  c.innerHTML = `
+  <div class="bloco"><h3>Banco de questões</h3>
+    <p>${catalogo.itens.length ? `<b>${catalogo.itens.length}</b> simulados e <b>${totalQ}</b> questões publicados para os alunos Premium.` : 'Nenhum simulado publicado ainda.'}</p>
+    ${catalogo.categorias.length ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Categoria</th><th>Simulados</th><th>Questões</th></tr></thead><tbody>
+      ${catalogo.categorias.map(k => { const it = catalogo.itens.filter(i => i.categoria === k); return `<tr><td>${esc(k)}</td><td>${it.length}</td><td>${it.reduce((s, i) => s + i.total, 0)}</td></tr>`; }).join('')}
+    </tbody></table></div>` : ''}
+  </div>
+  <div class="bloco"><h3>Importar / substituir banco</h3>
+    <p class="mini">Escolha o arquivo <b>simulados-rei-dos-mares.json</b>. Os simulados com o mesmo número são substituídos; os demais continuam.</p>
+    <input type="file" id="arq" accept=".json,application/json">
+    <div id="pacote" class="oculto" style="margin-top:14px"><div class="campo"><label>Chave do pacote</label><input id="chave"></div><button class="btn btn-azul btn-pequeno" id="impPacote">Importar pacote</button></div>
+    <div id="prog" style="margin-top:12px"></div>
+  </div>`;
+  document.getElementById('arq').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { await importar(JSON.parse(await f.text())); } catch (ex) { document.getElementById('prog').innerHTML = `<div class="aviso erro">Arquivo inválido: ${esc(ex.message)}</div>`; }
+  };
+  // Pacote criptografado (usado na implantação inicial: o arquivo público não serve sem a chave)
+  if (location.hash.startsWith('#pacote')) document.getElementById('pacote').classList.remove('oculto');
+  document.getElementById('impPacote').onclick = () => importarPacote(document.getElementById('chave').value.trim());
+}
+
+async function importarPacote(chaveB64) {
+  const prog = document.getElementById('prog');
+  try {
+    prog.innerHTML = '<div class="carregando">Baixando e abrindo o pacote…</div>';
+    const buf = new Uint8Array(await (await fetch('/pacote/banco.bin', { cache: 'no-store' })).arrayBuffer());
+    const chave = await crypto.subtle.importKey('raw', Uint8Array.from(atob(chaveB64), ch => ch.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, chave, buf.slice(12));
+    await importar(JSON.parse(new TextDecoder().decode(claro)));
+  } catch (e) { prog.innerHTML = `<div class="aviso erro">Não foi possível abrir o pacote (${esc(e.message || e)}).</div>`; }
+}
+window.importarPacote = importarPacote;
+
+async function importar(dados) {
+  const prog = document.getElementById('prog');
+  const sims = dados.simulados || dados;
+  if (!Array.isArray(sims) || !sims.length || !sims[0].questoes) throw new Error('formato não reconhecido');
+  const ordemCats = [];
+  sims.forEach(s => { if (!ordemCats.includes(s.categoria)) ordemCats.push(s.categoria); });
+  const mapa = new Map(catalogo.itens.map(i => [i.id, i]));
+  let feitos = 0;
+  for (let i = 0; i < sims.length; i += 15) {
+    const b = writeBatch(db);
+    sims.slice(i, i + 15).forEach((s, k) => {
+      const id = 'sim-' + String(s.id ?? (i + k + 1)).padStart(3, '0');
+      const questoes = s.questoes.map(q => {
+        const o = { enunciado: q.enunciado, alternativas: q.alternativas, correta: q.correta };
+        if (q.comentario) o.comentario = q.comentario;
+        if (q.assunto) o.assunto = q.assunto;
+        return o;
+      });
+      b.set(doc(db, 'simulados', id), { categoria: s.categoria, titulo: s.titulo, subtitulo: s.subtitulo || '', ordem: i + k, total: questoes.length, questoes, atualizadoEm: serverTimestamp() });
+      mapa.set(id, { id, categoria: s.categoria, titulo: s.titulo, subtitulo: s.subtitulo || '', total: questoes.length, ordem: i + k });
+    });
+    await b.commit();
+    feitos = Math.min(sims.length, i + 15);
+    prog.innerHTML = `<div class="aviso info">Enviando… ${feitos} de ${sims.length} simulados</div>`;
+  }
+  const itens = [...mapa.values()].sort((a, b) => a.ordem - b.ordem);
+  const categorias = [...new Set([...ordemCats, ...catalogo.categorias])].filter(k => itens.some(i => i.categoria === k));
+  await setDoc(doc(db, 'meta', 'catalogo'), { categorias, itens, atualizadoEm: serverTimestamp() });
+  catalogo = { categorias, itens };
+  prog.innerHTML = `<div class="aviso ok">Pronto! ${sims.length} simulados importados.</div>`;
+  setTimeout(() => banco(), 1800);
+}
+
+// ---------- configurações da oferta ----------
+function config() {
+  const c = document.getElementById('c');
+  const v = k => esc(cfg[k] ?? CONFIG_PADRAO[k] ?? '');
+  c.innerHTML = `<div class="dois"><div class="bloco"><h3>Oferta Premium</h3>
+    <p class="mini">Esses textos aparecem no fim dos simulados grátis e para quem ainda não é Premium.</p>
+    <div class="campo"><label>Preço (como deve aparecer)</label><input id="precoTexto" value="${v('precoTexto')}" placeholder="R$ 49,90"></div>
+    <div class="campo"><label>Validade (texto)</label><input id="validadeTexto" value="${v('validadeTexto')}" placeholder="acesso por 6 meses"></div>
+    <div class="campo"><label>Título da oferta</label><input id="ofertaTitulo" value="${v('ofertaTitulo')}"></div>
+    <div class="campo"><label>Texto da oferta</label><textarea id="ofertaTexto" rows="3">${v('ofertaTexto')}</textarea></div>
+    <div class="campo"><label>Link de pagamento (opcional)</label><input id="linkPagamento" value="${v('linkPagamento')}" placeholder="https://mpago.la/..."></div>
+    <div class="campo"><label>WhatsApp que recebe os pedidos (só números, com 55 e DDD)</label><input id="whatsapp" value="${v('whatsapp')}"></div>
+    <button class="btn btn-azul" id="salvar">Salvar</button></div>
+    <div class="bloco"><h3>Como liberar um aluno</h3><ol style="padding-left:1.2em">
+      <li>O aluno cria a conta em <b>reidosmares.com.br/aluno</b>.</li>
+      <li>Ele chama a escola pelo botão "Quero ser Premium" e paga.</li>
+      <li>Aqui no painel, em <b>Alunos</b>, clique em <b>Premium</b> e escolha o período.</li>
+      <li>Na próxima vez que o aluno abrir a área do aluno, todos os simulados estarão liberados.</li></ol></div></div>`;
+  document.getElementById('salvar').onclick = async e => {
+    const b = e.target; b.disabled = true; b.textContent = 'Salvando…';
+    const d = {}; ['precoTexto', 'validadeTexto', 'ofertaTitulo', 'ofertaTexto', 'linkPagamento', 'whatsapp'].forEach(k => d[k] = document.getElementById(k).value.trim());
+    d.whatsapp = d.whatsapp.replace(/\D/g, '');
+    if (d.linkPagamento && !/^https:\/\//.test(d.linkPagamento)) { toast('O link de pagamento precisa começar com https://'); b.disabled = false; b.textContent = 'Salvar'; return; }
+    try { await setDoc(doc(db, 'config', 'site'), d, { merge: true }); cfg = { ...cfg, ...d }; b.textContent = 'Salvo!'; toast('Oferta atualizada.'); }
+    catch (ex) { b.textContent = 'Erro, tente novamente'; }
+    setTimeout(() => { b.disabled = false; b.textContent = 'Salvar'; }, 1500);
+  };
+}
+
+// ---------- administradores ----------
+function telaAdmins() {
+  const c = document.getElementById('c');
+  c.innerHTML = `<div class="bloco"><h3>Administradores</h3>
+    <p class="mini">Quem está aqui acessa este painel. Para adicionar alguém, a pessoa precisa primeiro criar uma conta na área do aluno.</p>
+    <div class="tabela-wrap" style="margin-bottom:14px"><table class="tabela"><tbody>
+      ${admins.map(a => `<tr><td><b>${esc(a.nome || '')}</b> ${esc(a.email || a.uid)}</td><td>${a.uid === eu.uid ? '<span class="mini">você</span>' : `<button class="btn btn-perigo btn-pequeno" data-rem="${a.uid}">Remover</button>`}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" id="novoAdm" placeholder="E-mail da conta" style="font:inherit;padding:.55em .9em;border:1.5px solid var(--borda);border-radius:10px;min-width:260px">
+    <button class="btn btn-azul btn-pequeno" id="addAdm">Adicionar administrador</button></div></div>`;
+  document.getElementById('addAdm').onclick = async () => {
+    const em = document.getElementById('novoAdm').value.trim().toLowerCase();
+    const u = usuarios.find(x => (x.email || '').toLowerCase() === em);
+    if (!u) return toast('Nenhuma conta com esse e-mail. Peça para a pessoa se cadastrar na área do aluno.');
+    await setDoc(doc(db, 'admins', u.uid), { email: u.email, nome: u.nome || '', criadoEm: serverTimestamp(), criadoPor: eu.email });
+    admins.push({ uid: u.uid, email: u.email, nome: u.nome }); toast('Administrador adicionado.'); telaAdmins();
+  };
+  c.querySelectorAll('[data-rem]').forEach(b => b.onclick = async () => {
+    if (!confirm('Remover este administrador?')) return;
+    await deleteDoc(doc(db, 'admins', b.dataset.rem)); admins = admins.filter(a => a.uid !== b.dataset.rem); telaAdmins();
+  });
+}
+
+onAuthStateChanged(auth, async u => {
+  eu = u;
+  if (!u) return telaLogin();
+  app.innerHTML = '<div class="container"><div class="carregando">Verificando acesso…</div></div>';
+  const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
+  if (!ad?.exists()) {
+    await signOut(auth);
+    return telaLogin('<div class="aviso erro">Esta conta não tem acesso ao painel da escola.</div>');
+  }
+  try { await carregarTudo(); casca(); }
+  catch (e) { console.error(e); app.innerHTML = `<div class="container"><div class="aviso erro">Erro ao carregar o painel (${esc(e.code || e.message)}).</div></div>`; }
+});
+</script>
+</body>
+</html>

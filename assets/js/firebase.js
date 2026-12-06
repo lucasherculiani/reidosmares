@@ -1,0 +1,71 @@
+// =========================================================
+// Configuração única do Firebase (não duplicar em outro lugar).
+// A chave "apiKey" de app web é pública por natureza: quem
+// protege os dados são as regras do Firestore (firestore.rules).
+// =========================================================
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, updateProfile, setPersistence, browserLocalPersistence
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs,
+  query, where, serverTimestamp, Timestamp, writeBatch, limit, orderBy
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+export const firebaseConfig = {
+  apiKey: 'PREENCHER',
+  authDomain: 'PREENCHER',
+  projectId: 'PREENCHER',
+  storageBucket: 'PREENCHER',
+  messagingSenderId: 'PREENCHER',
+  appId: 'PREENCHER',
+};
+
+export const configurado = firebaseConfig.apiKey !== 'PREENCHER';
+
+export const app = configurado ? initializeApp(firebaseConfig) : null;
+export const auth = configurado ? getAuth(app) : null;
+export const db = configurado ? getFirestore(app) : null;
+if (auth) setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+export {
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
+  signOut, updateProfile, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query,
+  where, serverTimestamp, Timestamp, writeBatch, limit, orderBy
+};
+
+// Configurações da oferta Premium (editáveis no painel da escola).
+export const CONFIG_PADRAO = {
+  precoTexto: 'R$ 49,90',
+  validadeTexto: 'acesso por 6 meses',
+  ofertaTitulo: 'Seja aluno Premium',
+  ofertaTexto: 'Libere os mais de 100 simulados com correção na hora e chegue na prova da Marinha seguro.',
+  linkPagamento: '',
+  whatsapp: '5541996312186',
+};
+
+export async function lerConfig() {
+  if (!db) return { ...CONFIG_PADRAO };
+  try {
+    const s = await getDoc(doc(db, 'config', 'site'));
+    return { ...CONFIG_PADRAO, ...(s.exists() ? s.data() : {}) };
+  } catch { return { ...CONFIG_PADRAO }; }
+}
+
+// Traduz os erros mais comuns do login para português
+export function erroAuth(e) {
+  const c = e?.code || '';
+  const m = {
+    'auth/invalid-email': 'E-mail inválido.',
+    'auth/missing-password': 'Digite a senha.',
+    'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+    'auth/email-already-in-use': 'Este e-mail já tem cadastro. Use "Entrar".',
+    'auth/invalid-credential': 'E-mail ou senha incorretos.',
+    'auth/wrong-password': 'E-mail ou senha incorretos.',
+    'auth/user-not-found': 'E-mail ou senha incorretos.',
+    'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
+    'auth/network-request-failed': 'Sem conexão com a internet.',
+  };
+  return m[c] || 'Não foi possível concluir. Tente novamente.';
+}

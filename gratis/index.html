@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulados grátis de Arrais Amador e Motonauta | Rei dos Mares</title>
+<meta name="description" content="Faça grátis 3 simulados de Arrais Amador e Motonauta (muito fácil, médio e muito difícil), com correção na hora.">
+<link rel="canonical" href="https://reidosmares.com.br/gratis/">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/global.css">
+<style>
+  .cabeca{background:radial-gradient(700px 300px at 80% 0%,rgba(46,120,255,.35),transparent 60%),linear-gradient(180deg,#040c28,#0b2a7a);color:#cfe0f0;padding:56px 0 48px}
+  .cabeca h1{color:#fff;font-size:clamp(1.8rem,4vw,2.6rem)}
+  .testes{display:grid;gap:18px;grid-template-columns:1fr;margin-top:-30px}
+  @media(min-width:900px){.testes{grid-template-columns:repeat(3,1fr)}}
+  .teste{background:#fff;border-radius:var(--raio);border:1px solid var(--borda);box-shadow:var(--sombra);padding:24px;display:flex;flex-direction:column;gap:8px}
+  .teste .nivel{font-family:var(--fonte-titulo);font-weight:800;font-size:1.3rem;color:var(--mar-profundo)}
+  .teste .forca{display:flex;gap:4px;margin:2px 0 6px}
+  .teste .forca i{width:28px;height:6px;border-radius:4px;background:var(--borda)}
+  .teste .forca i.on{background:linear-gradient(90deg,#5eb6ff,#1f56d6)}
+  .teste p{color:var(--texto-suave);margin:0 0 10px}
+  .teste .btn{margin-top:auto}
+  .teste .feito{font-size:.85rem;font-weight:700;color:#1c6b40}
+</style>
+</head>
+<body>
+<div id="topo"></div>
+
+<section class="cabeca" id="cabeca">
+  <div class="container">
+    <span class="rotulo" style="color:var(--ouro)">Grátis · sem cadastro</span>
+    <h1>Teste seus conhecimentos em 3 níveis</h1>
+    <p style="max-width:640px">São 10 questões por simulado, com correção na hora. Se errar, mostramos a resposta certa e a explicação. Comece pelo muito fácil e veja até onde você chega.</p>
+  </div>
+</section>
+
+<main class="secao" style="padding-top:0">
+  <div class="container">
+    <div id="escolha">
+      <div class="testes" id="listaTestes"><div class="carregando">Carregando simulados…</div></div>
+      <div id="ctaTopo"></div>
+    </div>
+    <div id="area" style="padding-top:32px"></div>
+  </div>
+</main>
+
+<div id="rodape"></div>
+<script type="module">
+  import { montarTopo, montarRodape, esc } from '/assets/js/escola.js';
+  import { iniciarSimulado, htmlChamadaPremium } from '/assets/js/quiz.js';
+  import { lerConfig } from '/assets/js/firebase.js';
+  montarTopo('gratis'); montarRodape();
+
+  const [testes, cfg] = await Promise.all([fetch('/assets/data/gratis.json').then(r => r.json()), lerConfig()]);
+  const forca = { 'muito-facil': 1, 'medio': 2, 'muito-dificil': 3 };
+  const notas = JSON.parse(localStorage.getItem('rdm-gratis-notas') || '{}');
+
+  function lista() {
+    document.getElementById('area').innerHTML = '';
+    document.getElementById('escolha').classList.remove('oculto');
+    document.getElementById('cabeca').classList.remove('oculto');
+    document.getElementById('listaTestes').innerHTML = testes.map(t => `
+      <div class="teste">
+        <div class="nivel">${esc(t.nivel)}</div>
+        <div class="forca">${[1,2,3].map(n => `<i class="${n <= forca[t.id] ? 'on' : ''}"></i>`).join('')}</div>
+        <p>${esc(t.descricao)}</p>
+        ${notas[t.id] !== undefined ? `<div class="feito">Sua última nota: ${notas[t.id]}%</div>` : ''}
+        <button class="btn ${forca[t.id] === 3 ? 'btn-ouro' : 'btn-azul'}" data-id="${t.id}">${notas[t.id] !== undefined ? 'Fazer de novo' : 'Começar'} (${t.total} questões)</button>
+      </div>`).join('');
+    // Chamada Premium sempre visível abaixo dos testes
+    document.getElementById('ctaTopo').innerHTML = htmlChamadaPremium(cfg, { titulo: 'Gostou? No Premium são mais de 100 simulados' });
+  }
+
+  document.getElementById('listaTestes').addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const t = testes.find(x => x.id === b.dataset.id);
+    document.getElementById('escolha').classList.add('oculto');
+    document.getElementById('cabeca').classList.add('oculto');
+    const proximo = testes[testes.indexOf(t) + 1];
+    iniciarSimulado(document.getElementById('area'), { ...t, id: 'gratis-' + t.id }, {
+      voltar: lista,
+      chamadaPremium: htmlChamadaPremium(cfg, {
+        titulo: proximo ? `Muito bem! Quer ir além do nível ${t.nivel.toLowerCase()}?` : 'Você chegou ao nível mais difícil. Agora é a vez do Premium.',
+        contexto: `simulado grátis (${t.nivel})`,
+      }) + (proximo ? `<p style="text-align:center;margin-top:16px"><button class="link-botao" id="proxNivel">Ou faça o próximo grátis: ${esc(proximo.nivel)} →</button></p>` : ''),
+      aoTerminar: r => {
+        notas[t.id] = r.percentual;
+        localStorage.setItem('rdm-gratis-notas', JSON.stringify(notas));
+        setTimeout(() => {
+          document.getElementById('proxNivel')?.addEventListener('click', () => {
+            lista();
+            document.querySelector(`#listaTestes button[data-id="${proximo.id}"]`).click();
+          });
+        }, 0);
+      },
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  lista();
+</script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+[
+ {
+  "id": "muito-facil",
+  "titulo": "Simulado grátis: Muito fácil",
+  "nivel": "Muito fácil",
+  "descricao": "Para começar com o pé direito: o básico que todo candidato precisa saber.",
+  "total": 10,
+  "questoes": [
+   {
+    "enunciado": "No balizamento de uma hidrovia observou-se um sinal “ (quadrado)” numa placa no rio, que significa:",
+    "alternativas": [
+     "Seguir meio do canal",
+     "Seguir margem",
+     "Trocar de margem",
+     "Bifurcação de canal",
+     "NDA"
+    ],
+    "correta": 1,
+    "comentario": "O símbolo de quadrado em placas de rios indica orientação para seguir junto à margem.",
+    "assunto": "Balizamento"
+   },
+   {
+    "enunciado": "Equipamento que usa 24 satélites e determina posição na Terra:",
+    "alternativas": [
+     "VHF",
+     "GPS",
+     "Anemômetro",
+     "Ecobatímetro / sonda",
+     "Rádio SSB"
+    ],
+    "correta": 1,
+    "comentario": "A constelação padrão do sistema GPS (NAVSTAR) é dimensionada com cerca de 24 satélites ativos em órbita terrestre.",
+    "assunto": "Eletrônicos"
+   },
+   {
+    "enunciado": "Qualquer embarcação que tenha rádio a bordo deverá registrá-lo aonde?",
+    "alternativas": [
+     "Capitania",
+     "Chamadas ou comunicações de socorro em DSC",
+     "Marinha",
+     "Na ANATEL",
+     "Secretaria de Portos"
+    ],
+    "correta": 3,
+    "comentario": "A outorga de licenciamento e registro de estações de radiocomunicação náutica é competência da ANATEL.",
+    "assunto": "Eletrônicos/Legislação"
+   },
+   {
+    "enunciado": "É a fonte básica de informações sobre preamar e baixa-mar…",
+    "alternativas": [
+     "Carta Náutica",
+     "Lista de Faróis",
+     "Carta 12000",
+     "Tábuas de Marés",
+     "Roteiros e Derrotas"
+    ],
+    "correta": 3,
+    "comentario": "As Tábuas de Marés publicam as previsões de horários e alturas das preamares e baixa-mares para diversos portos.",
+    "assunto": "Marés"
+   },
+   {
+    "enunciado": "Uma queda rápida da pressão atmosférica indica:",
+    "alternativas": [
+     "Estabilidade prolongada",
+     "Dissipação de nuvens",
+     "Aproximação de mau tempo",
+     "Redução dos ventos",
+     "Céu limpo"
+    ],
+    "correta": 2,
+    "comentario": "Variações bruscas e descendentes na pressão costumam antecipar perturbações meteorológicas severas.",
+    "assunto": "Meteorologia"
+   },
+   {
+    "enunciado": "Instrumento indispensável que revela a direção do deslocamento da embarcação:",
+    "alternativas": [
+     "Radar",
+     "GPS",
+     "Agulha magnética / bússola",
+     "Girobússola",
+     "Rumo giroscópico"
+    ],
+    "correta": 2,
+    "comentario": "A agulha magnética (ou bússola) é o instrumento clássico e obrigatório para orientar o navegador quanto ao rumo magnético.",
+    "assunto": "Navegação"
+   },
+   {
+    "enunciado": "Segundo a Regra 26(c), uma embarcação engajada na pesca QUE NÃO SEJA de arrasto deve exibir duas luzes circulares em linha vertical nas cores:",
+    "alternativas": [
+     "Verde sobre branca",
+     "Encarnada sobre branca",
+     "Amarela sobre verde",
+     "Branca sobre encarnada",
+     "Verde sobre encarnada"
+    ],
+    "correta": 1,
+    "comentario": "Encarnada (superior) sobre branca (inferior) para pesca que não é de arrasto — inverso das cores usadas na pesca de arrasto (verde sobre branca, Regra 26-b). Essa distinção de cores é um dos pontos mais cobrados em provas de habilitação.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Qual a prioridade das chamadas de emergência?",
+    "alternativas": [
+     "Segurança, Socorro e Urgência",
+     "Socorro, Urgência e Segurança",
+     "Urgência, Segurança e Socorro",
+     "Emergência, Urgência e Socorro",
+     "Segurança, Urgência e Socorro"
+    ],
+    "correta": 1,
+    "comentario": "A ordem decrescente de prioridade nas radiocomunicações de emergência é: Socorro (Mayday), Urgência (Pan-Pan) e Segurança (Securité).",
+    "assunto": "Segurança"
+   },
+   {
+    "enunciado": "Em caso de perigo à vida humana no mar, qual canal e expressão deve ser usada?",
+    "alternativas": [
+     "Canal 16 / MAYDAY",
+     "Canal 20 / SOCORRO",
+     "Canal 10 / SECURITÉ",
+     "Canal 70",
+     "Canal 09 / PAN-PAN"
+    ],
+    "correta": 0,
+    "comentario": "A emergência máxima de perigo iminente à vida humana emprega a palavra-chave MAYDAY transmitida no Canal 16.",
+    "assunto": "Segurança/Eletrônicos"
+   },
+   {
+    "enunciado": "A boia de boreste emite luz, à noite, de cor:",
+    "alternativas": [
+     "Encarnada",
+     "Amarela",
+     "Verde",
+     "Branca",
+     "NDA"
+    ],
+    "correta": 0,
+    "comentario": "No balizamento IALA B, a boia de boreste exibe luz vermelha (encarnada) à noite.",
+    "assunto": "Balizamento"
+   }
+  ]
+ },
+ {
+  "id": "medio",
+  "titulo": "Simulado grátis: Médio",
+  "nivel": "Médio",
+  "descricao": "Nível parecido com a prova da Marinha: exige atenção aos detalhes.",
+  "total": 10,
+  "questoes": [
+   {
+    "enunciado": "Assinale qual das alternativas abaixo está CORRETA:",
+    "alternativas": [
+     "a espuma não pode ser usada na gasolina pois é corrosiva",
+     "a espuma combate por resfriamento",
+     "podemos usar água para combater gasolina",
+     "não podemos usar água pois a ignição da gasolina é inferior à da água",
+     "a espuma forma camada sobre o combustível, auxiliando no abafamento"
+    ],
+    "correta": 4,
+    "comentario": "A espuma forma uma camada sobre o combustível, auxiliando no abafamento do fogo.",
+    "assunto": "Incêndio"
+   },
+   {
+    "enunciado": "Segundo a Regra 31, quando é impossível para um hidroavião ou nave de vôo rasante exibir as luzes/marcas com as características ou posições prescritas nas demais regras da Parte C, ele deve:",
+    "alternativas": [
+     "Não exibir nenhuma luz",
+     "Exibir luzes e marcas com características e posições tão semelhantes quanto possível às prescritas",
+     "Utilizar apenas sinais sonoros",
+     "Permanecer fundeado até poder cumprir integralmente as regras",
+     "Solicitar dispensa formal à autoridade marítima antes de cada voo"
+    ],
+    "correta": 1,
+    "comentario": "Regra de flexibilidade prática: reconhecendo as limitações estruturais desses veículos, o Regulamento exige apenas a maior aproximação possível ao padrão estabelecido, e não o cumprimento literal e exato.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "O agente extintor CO2 tem como inconveniente o seguinte:",
+    "alternativas": [
+     "não poder ser utilizado em incêndio classe C",
+     "não poder ser utilizado em incêndio classe B",
+     "pode asfixiar uma pessoa em ambientes não ventilados",
+     "não pode ser utilizado em incêndio classe A",
+     "possui pouca eficiência em locais abertos"
+    ],
+    "correta": 2,
+    "comentario": "O CO₂ deve ser usado com cautela em ambientes fechados por risco de asfixia e queimaduras pelo frio.",
+    "assunto": "Incêndio"
+   },
+   {
+    "enunciado": "Segundo a Regra 33(a), uma embarcação de comprimento igual ou superior a 100 metros deve ser equipada, além de apito e sino, também com:",
+    "alternativas": [
+     "Um gongo, cujo tom não possa ser confundido com o do sino",
+     "Um segundo apito reserva",
+     "Um alto-falante de longo alcance",
+     "Um canhão de sinalização",
+     "Um sistema de iluminação estroboscópica"
+    ],
+    "correta": 0,
+    "comentario": "Escalonamento por porte: >=12m exige apito; >=20m exige também sino; >=100m exige também gongo, todos com especificações técnicas detalhadas no Anexo III.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "O método de extinção de incêndio que consiste em reduzir a quantidade de oxigênio para menos de 13% chama-se:",
+    "alternativas": [
+     "abafamento",
+     "alagamento",
+     "resfriamento",
+     "supressão de chama",
+     "inertização do ambiente"
+    ],
+    "correta": 0,
+    "comentario": "Reduzir a concentração de oxigênio caracteriza o método de extinção por abafamento.",
+    "assunto": "Incêndio"
+   },
+   {
+    "enunciado": "Segundo a Regra 27 do RIPEAM/COLREGs, uma embarcação sem governo, durante o período entre o pôr e o nascer do sol, deve exibir:",
+    "alternativas": [
+     "Duas luzes circulares encarnadas dispostas em linha vertical, onde melhor possam ser vistas.",
+     "Uma luz circular encarnada disposta onde melhor possa ser vista.",
+     "Três luzes circulares encarnadas dispostas em linha vertical, onde melhor possam ser vistas.",
+     "Duas luzes circulares brancas dispostas em linha vertical, onde melhor possam ser vistas.",
+     "Duas luzes circulares amarelas dispostas em linha vertical, onde melhor possam ser vistas."
+    ],
+    "correta": 0,
+    "comentario": "Uma embarcação sem governo deve exibir duas luzes circulares encarnadas, dispostas em linha vertical, onde melhor possam ser vistas.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Um dos principais cuidados do navegante amador no tocante aos extintores de incêndio a bordo é:",
+    "alternativas": [
+     "guardar os extintores em casa após o passeio",
+     "mantê-los disponíveis e dentro do prazo de validade",
+     "apresentá-los à autoridade marítima nas inspeções",
+     "testar os extintores diariamente",
+     "verificar regularmente lacre e pressão"
+    ],
+    "correta": 1,
+    "comentario": "Os extintores devem estar sempre disponíveis e dentro do prazo de validade.",
+    "assunto": "Incêndio"
+   },
+   {
+    "enunciado": "Segundo o Anexo II, item 2(a), uma embarcação de 20 metros ou mais engajada em pesca de arrasto, QUANDO RECOLHENDO suas redes, deve exibir:",
+    "alternativas": [
+     "Duas luzes brancas em linha vertical",
+     "Uma luz branca sobre uma luz encarnada, em linha vertical",
+     "Duas luzes encarnadas em linha vertical",
+     "Uma única luz amarela intermitente",
+     "Três luzes verdes"
+    ],
+    "correta": 1,
+    "comentario": "Branca sobre encarnada = recolhendo redes. Compare: duas brancas = lançando redes; duas encarnadas = rede presa em obstrução. É um sistema de sinalização progressiva da fase operacional da pesca de arrasto.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Sua embarcação começa a pegar fogo e o vento está entrando por boreste. Qual o seu posicionamento para dar o combate às chamas?",
+    "alternativas": [
+     "me mantenho na proa ou na popa.",
+     "me mantenho a bombordo.",
+     "me mantenho a meia embarcação.",
+     "me mantenho na alheta de boreste.",
+     "me mantenho abaixo do convés principal."
+    ],
+    "correta": 1,
+    "comentario": "Ao combater um incêndio a bordo, deve-se posicionar a favor do vento (a barlavento) em relação às chamas, evitando que a fumaça e o calor sejam soprados sobre quem está combatendo o fogo.",
+    "assunto": "Incêndio"
+   },
+   {
+    "enunciado": "Segundo a Regra 35(k), uma embarcação de praticagem em serviço PODE, além dos sinais normais, soar um sinal de identificação formado por:",
+    "alternativas": [
+     "Um apito longo",
+     "Quatro apitos curtos",
+     "Cinco apitos curtos",
+     "Dois apitos longos e um curto",
+     "Toque contínuo de sino"
+    ],
+    "correta": 1,
+    "comentario": "Sinal de identificação específico e opcional ('pode') para embarcações de praticagem, permitindo que outras embarcações reconheçam sua função especial mesmo sem contato visual em nevoeiro.",
+    "assunto": "RIPEAM"
+   }
+  ]
+ },
+ {
+  "id": "muito-dificil",
+  "titulo": "Simulado grátis: Muito difícil",
+  "nivel": "Muito difícil",
+  "descricao": "Regras detalhadas do RIPEAM, luzes e sinais: para quem quer gabaritar.",
+  "total": 10,
+  "questoes": [
+   {
+    "enunciado": "Princípio de funcionamento do Radar:",
+    "alternativas": [
+     "Transmissor recebe sinal de antena que envia ondas EM em todas as direções…",
+     "Transmissor envia sinal à antena que propaga ondas EM em todas as direções; eco retorna ao receptor e é transformado em imagem",
+     "Transmissor envia ondas somente para o alto…",
+     "Antena capta ondas sonoras e transforma em imagem",
+     "Transmissor envia ondas para o fundo do mar"
+    ],
+    "correta": 1,
+    "comentario": "O radar irradia pulsos eletromagnéticos direcionados pela antena; os ecos refletidos pelos alvos retornam e são processados na tela de apresentação.",
+    "assunto": "Eletrônicos"
+   },
+   {
+    "enunciado": "A teoria das marés envolve quais forças?",
+    "alternativas": [
+     "Gravidade do Sol + atração da Lua e Terra",
+     "Gravidade da Terra + atração da Lua e Sol",
+     "Gravidade da água + Lua e Sol",
+     "Gravidade da Terra + Lua e água",
+     "Gravidade solar + força centrífuga da Terra"
+    ],
+    "correta": 1,
+    "comentario": "A formação das marés decorre da atração gravitacional combinada da Lua e do Sol sobre a massa de água e a Terra.",
+    "assunto": "Marés"
+   },
+   {
+    "enunciado": "A inversão térmica caracteriza-se por:",
+    "alternativas": [
+     "Aumento normal da temperatura com a altitude",
+     "Resfriamento do ar próximo à superfície",
+     "Temperatura aumentando com a altitude",
+     "Instabilidade atmosférica severa",
+     "Formação obrigatória de chuvas"
+    ],
+    "correta": 2,
+    "comentario": "Na condição anómala de inversão térmica, ocorre o aumento da temperatura do ar conforme se ganha altitude na camada baixa.",
+    "assunto": "Meteorologia"
+   },
+   {
+    "enunciado": "Segundo a Regra 24(a), quando rebocando com comprimento de reboque SUPERIOR a 200 metros, a embarcação rebocadora deve exibir, no lugar da luz de mastro única ou dupla:",
+    "alternativas": [
+     "Duas luzes de mastro em linha vertical",
+     "Três luzes de mastro em linha vertical",
+     "Uma única luz de mastro mais alta",
+     "Quatro luzes de mastro",
+     "Nenhuma luz de mastro adicional é exigida"
+    ],
+    "correta": 1,
+    "comentario": "Regra 24(a)(I): normalmente são duas luzes de mastro em linha vertical durante o reboque, mas quando o comprimento do reboque excede 200 metros, passam a ser exigidas TRÊS luzes de mastro em linha vertical, além de uma marca em forma de losango (item V).",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "O nevoeiro marítimo é mais comum quando:",
+    "alternativas": [
+     "O ar frio passa sobre água quente",
+     "O ar quente passa sobre água fria",
+     "A pressão é alta",
+     "O vento é forte",
+     "A umidade é baixa"
+    ],
+    "correta": 1,
+    "comentario": "O ar quente e úmido, ao se deslocar sobre uma superfície líquida mais fria, resfria-se até o ponto de saturação, formando nevoeiro de advecção.",
+    "assunto": "Meteorologia"
+   },
+   {
+    "enunciado": "De acordo com o Regulamento Internacional para Evitar Abalroamento no Mar (RIPEAM), em meio a um forte nevoeiro, uma embarcação detectou pelo radar a presença de outra embarcação navegando por ante-a-vante de seu través, com risco de abalroamento, mas constatou também que tem preferência sobre a embarcação detectada. Nesse caso, ela deverá:",
+    "alternativas": [
+     "Soar dois apitos longos em intervalos não superiores a dois minutos e manter seu rumo e velocidade.",
+     "Soar um apito longo em intervalos não superiores a dois minutos e reduzir a velocidade ao mínimo que lhe permita manter seu rumo.",
+     "Soar um apito longo em intervalos não superiores a dois minutos e fazer contato rádio.",
+     "Soar um apito longo em intervalos não superiores a dois minutos e alterar seu rumo para bombordo.",
+     "Soar dois apitos longos em intervalos não superiores a dois minutos e acender suas luzes de navegação."
+    ],
+    "correta": 1,
+    "comentario": "Em condições de visibilidade restrita, quando uma embarcação detecta outra pelo radar e existe risco de abalroamento, ela deve tomar medidas para evitar a colisão. Quando necessário, deve reduzir sua velocidade ao mínimo que permita manter seu rumo. O sinal sonoro de embarcação de propulsão mecânica fazendo seu caminho através da água é um apito prolongado em intervalos não superiores a dois minutos.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Segundo o Anexo III, Seção 1(b), a frequência fundamental de um apito, para embarcação de comprimento igual ou superior a 200 metros, deve estar entre:",
+    "alternativas": [
+     "70 e 200 Hz",
+     "130 e 350 Hz",
+     "250 e 700 Hz",
+     "700 e 1000 Hz",
+     "1500 e 2000 Hz"
+    ],
+    "correta": 0,
+    "comentario": "Quanto maior a embarcação, menor (mais grave) a frequência exigida: >=200m -> 70-200 Hz; 75-200m -> 130-350 Hz; 250-700 Hz. O som mais grave transmite melhor a longas distâncias, coerente com o maior porte da embarcação.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Segundo a Regra 19(e), uma embarcação que ouve o sinal de cerração de outra, aparentemente por ante-a-vante do través, deve:",
+    "alternativas": [
+     "Manter rumo e velocidade normalmente",
+     "Reduzir a velocidade ao mínimo que permita manter o rumo, podendo retirar todo o seguimento se necessário",
+     "Aumentar a velocidade para se afastar rapidamente",
+     "Guinar imediatamente 90 graus para boreste",
+     "Ignorar o sinal se o radar não detectar nenhum alvo"
+    ],
+    "correta": 1,
+    "comentario": "Trata-se de uma das regras mais importantes de segurança em nevoeiro: mesmo sem contato visual ou radar claro, o simples fato de ouvir um sinal de cerração à vante já obriga a reduzir drasticamente a velocidade, podendo chegar a parar totalmente ('retirar todo seu seguimento').",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Segundo a Regra 41 (Parte F, adicionada por emenda posterior), a responsabilidade pela administração do Esquema de Auditoria da IMO cabe a quem?",
+    "alternativas": [
+     "A cada Estado individualmente, sem supervisão internacional",
+     "Ao Secretário-Geral da Organização",
+     "À Assembleia Geral da ONU",
+     "A um comitê formado exclusivamente pelas Partes auditadas",
+     "À Comissão Internacional de Iluminação (CIE)"
+    ],
+    "correta": 1,
+    "comentario": "A Regra 41(b) atribui expressamente ao Secretário-Geral da Organização (IMO) a responsabilidade pela administração do Esquema de Auditoria de Estados-Membros, com base nas diretrizes elaboradas pela própria Organização.",
+    "assunto": "RIPEAM"
+   },
+   {
+    "enunciado": "Segundo o Anexo I, Seção 10(a), os setores verticais de luzes elétricas (exceto embarcações a vela em movimento) devem manter pelo menos a intensidade mínima requerida em todos os ângulos de:",
+    "alternativas": [
+     "2 graus acima a 2 graus abaixo da horizontal",
+     "5 graus acima a 5 graus abaixo da horizontal",
+     "10 graus acima a 10 graus abaixo da horizontal",
+     "25 graus acima a 25 graus abaixo da horizontal",
+     "45 graus acima a 45 graus abaixo da horizontal"
+    ],
+    "correta": 1,
+    "comentario": "5° acima e abaixo da horizontal como faixa de intensidade mínima garantida; a partir daí, 60% da intensidade deve ser mantida até 7,5°. Já para embarcações a vela (Seção 10-b), a faixa é mais ampla — até 25° com 50% de intensidade — pois o balanço do casco à vela é maior.",
+    "assunto": "RIPEAM"
+   }
+  ]
+ }
+]
