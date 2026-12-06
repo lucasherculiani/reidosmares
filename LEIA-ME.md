@@ -5,6 +5,7 @@
 - **Simulados grátis:** https://reidosmares.com.br/gratis/
 - **Área do aluno:** https://reidosmares.com.br/aluno/
 - **Painel da escola:** https://reidosmares.com.br/admin/
+- **Links da bio do Instagram:** https://reidosmares.com.br/links/
 
 ## Como funciona
 - **Hospedagem:** GitHub Pages, direto deste repositório, com o domínio reidosmares.com.br (arquivo `CNAME`). Cada atualização enviada ao GitHub entra no ar sozinha em 1 a 2 minutos.
