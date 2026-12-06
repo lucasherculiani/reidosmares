@@ -39,3 +39,6 @@ Peça a alteração ao Claude. Ele altera o código e envia para o GitHub, que p
 - `meta/catalogo`: lista dos simulados (sem as questões), para mostrar com cadeado
 - `config/site`: preço e textos da oferta Premium
 - `admins/{uid}`: quem acessa o painel
+
+## Vídeo do topo
+`assets/video/mar-1280.mp4` (computador) e `mar-720.mp4` (celular): montagem de clipes reais de lancha e jet ski do Coverr (coverr.co), licença gratuita para uso comercial em sites, sem necessidade de crédito. Para trocar por vídeos da própria escola, basta mandar os arquivos ao Claude.
