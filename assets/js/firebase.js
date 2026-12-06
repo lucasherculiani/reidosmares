@@ -14,12 +14,12 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const firebaseConfig = {
-  apiKey: 'PREENCHER',
-  authDomain: 'PREENCHER',
-  projectId: 'PREENCHER',
-  storageBucket: 'PREENCHER',
-  messagingSenderId: 'PREENCHER',
-  appId: 'PREENCHER',
+  apiKey: 'AIzaSyD8METjOd7iyJKzvz59Q6QCRDKxs642utM',
+  authDomain: 'reidosmares.firebaseapp.com',
+  projectId: 'reidosmares',
+  storageBucket: 'reidosmares.firebasestorage.app',
+  messagingSenderId: '858132722205',
+  appId: '1:858132722205:web:74cbfb1a1a200d190b8cf4',
 };
 
 export const configurado = firebaseConfig.apiKey !== 'PREENCHER';
