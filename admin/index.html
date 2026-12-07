@@ -266,31 +266,53 @@ function ligarBotoes(c) {
 
 function modalPremium(uid) {
   const u = usuarios.find(x => x.uid === uid);
+  const paraInput = d => d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+  const hoje = paraInput(new Date());
+  const inicioAtual = u.premiumInicio?.toDate ? paraInput(u.premiumInicio.toDate()) : hoje;
+  const ateAtual = u.premiumAte?.toDate ? paraInput(u.premiumAte.toDate()) : '';
+  const semVenc = !!(u.premium && !u.premiumAte);
   const m = modal(`<h3>Acesso Premium</h3><p><b>${esc(u.nome)}</b><br><span class="mini">${esc(u.email)}</span></p><p>Situação atual: ${statusPremium(u)}</p>
-    <div class="campo"><label>Liberar por</label><select id="dur">
-      <option value="30">30 dias</option><option value="90">3 meses</option><option value="180" selected>6 meses</option><option value="365">1 ano</option>
-      <option value="data">Até uma data específica</option><option value="sempre">Sem vencimento</option></select></div>
-    <div class="campo oculto" id="cData"><label>Válido até</label><input type="date" id="ate"></div>
-    <div class="campo"><label>Observação (opcional)</label><input id="obs" placeholder="Ex.: pagou via Pix em 05/12" value="${esc(u.premiumObs || '')}"></div>
+    <div class="campo"><label for="ini">Início do acesso (data do pagamento)</label><input type="date" id="ini" value="${inicioAtual}"></div>
+    <div class="campo"><label>Período contratado</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${[[1, '1 mês'], [3, '3 meses'], [6, '6 meses'], [12, '1 ano']].map(([n, t]) => `<button type="button" class="btn btn-contorno btn-pequeno" data-meses="${n}">${t}</button>`).join('')}
+      </div><span class="mini">Calcula o vencimento a partir da data de início. Não soma com o prazo anterior.</span></div>
+    <div class="campo"><label for="ate">Válido até</label><input type="date" id="ate" value="${ateAtual}" ${semVenc ? 'disabled' : ''}></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:-4px 0 12px;font-weight:600"><input type="checkbox" id="sempre" ${semVenc ? 'checked' : ''}> Sem vencimento</label>
+    <div class="campo"><label for="obs">Observação (opcional)</label><input id="obs" placeholder="Ex.: pagou 3 meses via Pix em 05/12" value="${esc(u.premiumObs || '')}"></div>
+    <div id="resumo" class="aviso info" style="margin-top:0"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:8px">
       ${u.premium ? '<button class="btn btn-perigo btn-pequeno" id="rem">Remover Premium</button>' : '<span></span>'}
-      <div style="display:flex;gap:8px"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-ouro btn-pequeno" id="ok">Liberar acesso</button></div></div>`);
-  const dur = m.querySelector('#dur');
-  dur.onchange = () => m.querySelector('#cData').classList.toggle('oculto', dur.value !== 'data');
+      <div style="display:flex;gap:8px"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-ouro btn-pequeno" id="ok">${u.premium ? 'Salvar alterações' : 'Liberar acesso'}</button></div></div>`);
+  const ini = m.querySelector('#ini'), ate = m.querySelector('#ate'), sempre = m.querySelector('#sempre'), resumo = m.querySelector('#resumo');
+  const somaMeses = (iso, n) => { const [y, mo, d] = iso.split('-').map(Number); const dt = new Date(y, mo - 1 + n, d); if (dt.getDate() !== d) dt.setDate(0); return paraInput(dt); };
+  const brData = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const atualizarResumo = () => {
+    if (sempre.checked) resumo.innerHTML = 'O aluno terá acesso Premium <b>sem data para vencer</b>.';
+    else if (!ate.value) resumo.innerHTML = 'Escolha um período ou a data de vencimento.';
+    else if (ate.value < hoje) resumo.innerHTML = `Vencimento em <b>${brData(ate.value)}</b>: essa data já passou, então o acesso fica <b>vencido</b>.`;
+    else { const dias = Math.round((new Date(ate.value) - new Date(hoje)) / 86400000); resumo.innerHTML = `Acesso Premium até <b>${brData(ate.value)}</b> (${dias} dia${dias === 1 ? '' : 's'} a partir de hoje).`; }
+  };
+  m.querySelectorAll('[data-meses]').forEach(b => b.onclick = () => {
+    if (!ini.value) ini.value = hoje;
+    sempre.checked = false; ate.disabled = false;
+    ate.value = somaMeses(ini.value, Number(b.dataset.meses));
+    m.querySelectorAll('[data-meses]').forEach(x => x.classList.toggle('btn-azul', x === b));
+    atualizarResumo();
+  });
+  sempre.onchange = () => { ate.disabled = sempre.checked; atualizarResumo(); };
+  ate.oninput = atualizarResumo; atualizarResumo();
   m.querySelector('#ok').onclick = async () => {
-    let ate = null;
-    if (dur.value === 'data') { const v = m.querySelector('#ate').value; if (!v) return toast('Escolha a data.'); ate = new Date(v + 'T23:59:59'); }
-    else if (dur.value !== 'sempre') {
-      // se ainda está ativo, soma a partir do vencimento atual
-      const base = premiumAtivo(u) && u.premiumAte ? u.premiumAte.toDate() : new Date();
-      ate = new Date(base.getTime() + Number(dur.value) * 86400000);
-    }
-    const dados = { premium: true, premiumAte: ate ? Timestamp.fromDate(ate) : null, premiumObs: m.querySelector('#obs').value.trim(), premiumLiberadoEm: serverTimestamp(), premiumLiberadoPor: eu.email };
-    try { await updateDoc(doc(db, 'usuarios', uid), dados); Object.assign(u, dados, { premiumAte: dados.premiumAte }); m.remove(); toast('Premium liberado!'); casca(); }
+    if (!sempre.checked && !ate.value) return toast('Escolha o período ou a data de vencimento.');
+    const fim = sempre.checked ? null : Timestamp.fromDate(new Date(ate.value + 'T23:59:59'));
+    const dados = { premium: true, premiumAte: fim, premiumInicio: ini.value ? Timestamp.fromDate(new Date(ini.value + 'T00:00:00')) : null,
+      premiumObs: m.querySelector('#obs').value.trim(), premiumLiberadoEm: serverTimestamp(), premiumLiberadoPor: eu.email };
+    const eraPremium = !!u.premium;
+    try { await updateDoc(doc(db, 'usuarios', uid), dados); Object.assign(u, dados); m.remove(); toast(eraPremium ? 'Premium atualizado!' : 'Premium liberado!'); casca(); }
     catch (e) { toast('Erro ao salvar: ' + (e.code || e.message)); }
   };
   m.querySelector('#rem')?.addEventListener('click', async () => {
-    if (!confirm('Remover o acesso Premium deste aluno?')) return;
+    if (!confirm('Remover o acesso Premium deste aluno? Ele volta a ter conta gratuita.')) return;
     try { await updateDoc(doc(db, 'usuarios', uid), { premium: false, premiumAte: null }); Object.assign(u, { premium: false, premiumAte: null }); m.remove(); toast('Premium removido.'); casca(); }
     catch (e) { toast('Erro: ' + (e.code || e.message)); }
   });
