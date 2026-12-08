@@ -387,7 +387,20 @@ function banco() {
     <input type="file" id="arq" accept=".json,application/json">
     <div id="pacote" class="oculto" style="margin-top:14px"><div class="campo"><label>Chave do pacote</label><input id="chave"></div><button class="btn btn-azul btn-pequeno" id="impPacote">Importar pacote</button></div>
     <div id="prog" style="margin-top:12px"></div>
+  </div>
+  <div class="bloco"><h3>📘 Apostila dos alunos</h3>
+    <p class="mini" id="apStatus">Verificando…</p>
+    <p class="mini">Para publicar ou atualizar, escolha o arquivo <b>apostila-rei-dos-mares.json</b>. Só alunos Premium e administradores conseguem ler. <a href="/aluno/apostila/" target="_blank">Abrir a apostila</a></p>
+    <input type="file" id="arqApostila" accept=".json,application/json">
+    <div id="progAp" style="margin-top:12px"></div>
   </div>`;
+  statusApostila();
+  document.getElementById('arqApostila').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const prog = document.getElementById('progAp');
+    try { await importarApostila(JSON.parse(await f.text())); }
+    catch (ex) { prog.innerHTML = `<div class="aviso erro">Não foi possível publicar: ${esc(ex.message)}</div>`; }
+  };
   document.getElementById('arq').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { await importar(JSON.parse(await f.text())); } catch (ex) { document.getElementById('prog').innerHTML = `<div class="aviso erro">Arquivo inválido: ${esc(ex.message)}</div>`; }
@@ -395,6 +408,35 @@ function banco() {
   // Pacote criptografado (usado na implantação inicial: o arquivo público não serve sem a chave)
   if (location.hash.startsWith('#pacote')) document.getElementById('pacote').classList.remove('oculto');
   document.getElementById('impPacote').onclick = () => importarPacote(document.getElementById('chave').value.trim());
+}
+
+async function statusApostila() {
+  const el = document.getElementById('apStatus'); if (!el) return;
+  try {
+    const d = await getDoc(doc(db, 'apostila', 'indice'));
+    el.innerHTML = d.exists()
+      ? `Publicada: <b>${d.data().unidades.length}</b> partes${d.data().atualizadoEm ? ' · atualizada em ' + d.data().atualizadoEm.toDate().toLocaleString('pt-BR') : ''}.`
+      : 'Ainda não publicada.';
+  } catch (e) { el.textContent = 'Não foi possível verificar (' + (e.code || e.message) + ').'; }
+}
+
+// Apostila: cada unidade vira um documento (conteúdo em texto JSON), protegido pelas regras
+async function importarApostila(dados) {
+  const prog = document.getElementById('progAp');
+  if (!dados || !Array.isArray(dados.unidades) || !dados.intro) throw new Error('arquivo não é a apostila');
+  prog.innerHTML = '<div class="aviso info">Publicando…</div>';
+  for (const u of dados.unidades) {
+    await setDoc(doc(db, 'apostila', 'u' + u.n), { n: u.n, titulo: u.titulo, json: JSON.stringify(u), atualizadoEm: serverTimestamp() });
+    prog.innerHTML = `<div class="aviso info">Publicando… unidade ${u.n} de ${dados.unidades.length}</div>`;
+  }
+  await setDoc(doc(db, 'apostila', 'indice'), {
+    titulo: dados.titulo || 'Apostila', edicao: dados.edicao || '', versao: dados.versao || 1,
+    intro: JSON.stringify(dados.intro),
+    unidades: dados.unidades.map(u => ({ n: u.n, titulo: u.titulo, categoria: u.categoria || '' })),
+    atualizadoEm: serverTimestamp()
+  });
+  prog.innerHTML = '<div class="aviso ok">Apostila publicada! Os alunos Premium já podem ler.</div>';
+  statusApostila();
 }
 
 async function importarPacote(chaveB64) {

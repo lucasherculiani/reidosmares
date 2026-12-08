@@ -22,6 +22,9 @@ service cloud.firestore {
     // Questões Premium
     match /simulados/{id} { allow read: if premium() || admin(); allow write: if admin(); }
 
+    // Apostila (conteúdo das unidades): só Premium e administradores
+    match /apostila/{id} { allow read: if premium() || admin(); allow write: if admin(); }
+
     // Administradores
     match /admins/{uid} {
       allow read: if logado() && (request.auth.uid == uid || admin());

@@ -22,6 +22,13 @@
   .grupo-cat{margin:26px 0 10px;display:flex;align-items:baseline;gap:10px}
   .grupo-cat h3{margin:0}
   .grupo-cat span{color:var(--texto-suave);font-size:.9rem}
+  .cartao-apostila{display:flex;align-items:center;gap:16px;padding:18px 20px;margin:0 0 26px;border-radius:16px;text-decoration:none;color:#dce9ff;background:linear-gradient(135deg,#06123a,#1f56d6);box-shadow:0 10px 26px rgba(6,18,58,.18);transition:transform .15s}
+  .cartao-apostila:hover{transform:translateY(-2px)}
+  .ca-icone{font-size:2rem}
+  .ca-texto{flex:1;display:flex;flex-direction:column;gap:2px;font-size:.9rem}
+  .ca-texto b{color:#fff;font-size:1.05rem}
+  .ca-acao{font-weight:700;color:#fff;white-space:nowrap;background:rgba(255,255,255,.14);padding:.55em 1em;border-radius:999px;font-size:.88rem}
+  @media(max-width:560px){.cartao-apostila{flex-wrap:wrap}.ca-acao{width:100%;text-align:center}}
 </style>
 </head>
 <body>
@@ -157,6 +164,7 @@ function painel() {
     <div class="abas">
       <button class="aba ${aba === 'simulados' ? 'ativa' : ''}" data-aba="simulados">Simulados</button>
       <button class="aba ${aba === 'desempenho' ? 'ativa' : ''}" data-aba="desempenho">Meu desempenho</button>
+      <a class="aba" href="/aluno/apostila/" style="text-decoration:none">📘 Apostila</a>
       <button class="aba" id="sair">Sair</button>
     </div>
   </div></div>
@@ -173,6 +181,11 @@ function telaSimulados() {
   const contagem = Object.fromEntries(cats.map(k => [k, catalogo.itens.filter(i => i.categoria === k).length]));
   c.innerHTML = `
     ${premium ? '' : `<div class="faixa-premium"><span>🔒 Sua conta é gratuita. Faça os <a href="/gratis/">3 simulados grátis</a> ou libere todos com o Premium.</span><button class="btn btn-ouro btn-pequeno" id="verPremium">Quero ser Premium</button></div>`}
+    <a class="cartao-apostila" href="${premium ? '/aluno/apostila/' : '#'}" id="cartaoApostila">
+      <span class="ca-icone">📘</span>
+      <span class="ca-texto"><b>Apostila Arrais-Amador e Motonauta</b><span>Todo o conteúdo da prova, unidade por unidade. Leia aqui ou imprima em PDF.</span></span>
+      <span class="ca-acao">${premium ? 'Abrir apostila →' : '🔒 Premium'}</span>
+    </a>
     <h2 style="margin-bottom:4px">Simulados</h2>
     <p class="sub">${catalogo.itens.length} simulados com correção na hora. Escolha um assunto e comece.</p>
     <div class="linha-filtros">
@@ -184,6 +197,7 @@ function telaSimulados() {
     <div id="listas"></div>
     <div id="areaQuiz"></div>`;
   document.getElementById('verPremium')?.addEventListener('click', () => modalPremium());
+  if (!premium) document.getElementById('cartaoApostila').onclick = e => { e.preventDefault(); modalPremium(); };
   c.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { filtroCat = b.dataset.cat; telaSimulados(); });
   const busca = document.getElementById('busca');
   busca.oninput = () => { textoBusca = busca.value; desenharListas(); };

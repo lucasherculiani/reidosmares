@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apostila Arrais-Amador e Motonauta | Escola Náutica Rei dos Mares</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/global.css">
+<link rel="stylesheet" href="/assets/css/apostila.css?v=1">
+<style>
+  .ap-aviso{max-width:560px;margin:60px auto;padding:34px 28px;background:#fff;border-radius:18px;box-shadow:var(--sombra);text-align:center}
+  .ap-aviso .ico{font-size:2.6rem;margin-bottom:8px}
+  .ap-aviso p{color:var(--texto-suave)}
+  .ap-continuar{display:none}
+  .ap-continuar.ver{display:inline-flex}
+  @media (max-width:620px){.ap-barra .ocultar-movel{display:none}}
+</style>
+</head>
+<body>
+<div class="ap-app">
+  <div class="ap-barra">
+    <button id="apMenu" aria-label="Abrir sumário">☰ Sumário</button>
+    <a class="ap-voltar" href="/aluno/" aria-label="Voltar para a área do aluno">←<span class="txt"> Área do aluno</span></a>
+    <span class="ap-titulo-barra" id="tituloBarra">Apostila Arrais-Amador e Motonauta</span>
+    <button class="ap-continuar" id="continuar">Continuar leitura</button>
+    <button id="menor" class="ocultar-movel" aria-label="Diminuir letra">A−</button>
+    <button id="maior" class="ocultar-movel" aria-label="Aumentar letra">A+</button>
+    <button id="imprimir">🖨<span class="ocultar-movel"> Imprimir / PDF</span></button>
+    <div class="ap-progresso" id="progresso"></div>
+  </div>
+  <div class="ap-layout">
+    <nav class="ap-indice" id="indice" aria-label="Sumário da apostila"></nav>
+    <main class="ap-leitura"><div class="ap-doc" id="doc"><div class="ap-aviso"><div class="ico">⚓</div><p>Carregando a apostila…</p></div></div></main>
+  </div>
+</div>
+<div class="ap-gaveta" id="gaveta"><nav class="ap-indice" id="indiceMovel"></nav></div>
+
+<script type="module">
+import { configurado, auth, db, onAuthStateChanged, doc, getDoc, lerConfig } from '/assets/js/firebase.js';
+import { htmlChamadaPremium } from '/assets/js/quiz.js';
+import { htmlUnidade, htmlAbertura, secoesDaUnidade } from '/assets/js/apostila.js';
+
+const docEl = document.getElementById('doc');
+const aviso = (ico, titulo, texto, botoes = '') => {
+  docEl.innerHTML = `<div class="ap-aviso"><div class="ico">${ico}</div><h2>${titulo}</h2><p>${texto}</p>${botoes}</div>`;
+};
+
+if (!configurado) aviso('⚓', 'Apostila', 'A área do aluno está sendo ativada.');
+
+// ---------- acesso ----------
+onAuthStateChanged(auth, async u => {
+  if (!u) {
+    aviso('🔐', 'Entre para ler a apostila', 'A apostila é exclusiva para alunos Premium da Escola Náutica Rei dos Mares.',
+      '<a class="btn btn-azul" href="/aluno/">Entrar na área do aluno</a>');
+    return;
+  }
+  try {
+    const [adm, perf] = await Promise.all([getDoc(doc(db, 'admins', u.uid)), getDoc(doc(db, 'usuarios', u.uid))]);
+    const p = perf.exists() ? perf.data() : {};
+    const premium = p.premium && (!p.premiumAte || p.premiumAte.toDate() > new Date());
+    if (!adm.exists() && !premium) {
+      const cfg = await lerConfig();
+      docEl.innerHTML = `<div class="ap-aviso" style="text-align:left"><div class="ico" style="text-align:center">📘</div>
+        ${htmlChamadaPremium(cfg, { titulo: 'A apostila é exclusiva do Premium', contexto: 'cadastro' })}
+        <p style="text-align:center;margin-top:14px"><a href="/aluno/">← Voltar para a área do aluno</a></p></div>`;
+      return;
+    }
+    await carregar(adm.exists());
+  } catch (e) {
+    console.error(e);
+    aviso('⚠️', 'Não foi possível abrir a apostila', 'Verifique sua conexão e tente novamente.', '<button class="btn btn-azul" onclick="location.reload()">Tentar de novo</button>');
+  }
+});
+
+// ---------- conteúdo ----------
+async function carregar(ehAdmin) {
+  const ind = await getDoc(doc(db, 'apostila', 'indice'));
+  if (!ind.exists()) {
+    aviso('📘', 'Apostila em preparação', ehAdmin
+      ? 'A apostila ainda não foi publicada. No painel, abra <b>Banco de questões</b> e importe o arquivo <b>apostila-rei-dos-mares.json</b>.'
+      : 'A apostila estará disponível em breve.', ehAdmin ? '<a class="btn btn-azul" href="/admin/">Abrir o painel</a>' : '');
+    return;
+  }
+  const indice = ind.data();
+  const partes = await Promise.all(indice.unidades.map(x => getDoc(doc(db, 'apostila', 'u' + x.n))));
+  const unidades = partes.filter(d => d.exists()).map(d => JSON.parse(d.data().json));
+  const intro = JSON.parse(indice.intro);
+  docEl.innerHTML = htmlAbertura(intro, unidades) + unidades.map(u => htmlUnidade(u)).join('');
+  montarIndice(unidades);
+  ativarLeitura();
+}
+
+function montarIndice(unidades) {
+  const html = `<h4>Sumário</h4><ol>
+    <li data-alvo="apresentacao"><a href="#apresentacao"><span>⚓</span>Apresentação</a></li>
+    ${unidades.map(u => `<li data-alvo="unidade-${u.n}"><a href="#unidade-${u.n}"><span>${u.n === 11 ? '+' : String(u.n).padStart(2, '0')}</span>${u.n === 11 ? 'Anexos' : u.titulo}</a>
+      <ol>${secoesDaUnidade(u).map(s => `<li><a href="#${s.id}" data-sec="${s.id}">${s.titulo}</a></li>`).join('')}</ol></li>`).join('')}
+  </ol>`;
+  document.getElementById('indice').innerHTML = html;
+  document.getElementById('indiceMovel').innerHTML = html;
+}
+
+function ativarLeitura() {
+  const gaveta = document.getElementById('gaveta');
+  document.getElementById('apMenu').onclick = () => gaveta.classList.add('aberta');
+  gaveta.onclick = e => { if (e.target === gaveta || e.target.closest('a')) gaveta.classList.remove('aberta'); };
+
+  // tamanho da letra
+  const tamanhos = ['t-1', '', 't1', 't2'];
+  let t = +(localStorage.getItem('ap-tam') ?? 1);
+  const aplicar = () => { tamanhos.forEach(c => c && docEl.classList.remove(c)); if (tamanhos[t]) docEl.classList.add(tamanhos[t]); try { localStorage.setItem('ap-tam', t); } catch {} };
+  aplicar();
+  document.getElementById('menor').onclick = () => { t = Math.max(0, t - 1); aplicar(); };
+  document.getElementById('maior').onclick = () => { t = Math.min(3, t + 1); aplicar(); };
+
+  // progresso, unidade atual e seção atual
+  const barra = document.getElementById('progresso');
+  const titulo = document.getElementById('tituloBarra');
+  const unidadesEl = [...docEl.querySelectorAll('.ap-unidade')];
+  const secoesEl = [...docEl.querySelectorAll('.ap-h2[id]')];
+  let ultimo = '';
+  const aoRolar = () => {
+    const h = document.documentElement;
+    barra.style.width = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight) * 100) + '%';
+    const y = 120;
+    const u = unidadesEl.filter(el => el.getBoundingClientRect().top < y).pop();
+    const s = secoesEl.filter(el => el.getBoundingClientRect().top < y).pop();
+    if (u && u.id !== ultimo) {
+      ultimo = u.id;
+      titulo.textContent = u.dataset.titulo || 'Apostila';
+      document.querySelectorAll('.ap-indice li[data-alvo]').forEach(li => li.classList.toggle('ativo', li.dataset.alvo === u.id));
+      const ativo = document.querySelector('#indice li.ativo');
+      if (ativo) { const nav = document.getElementById('indice'); nav.scrollTop = Math.max(0, ativo.offsetTop - 80); }
+      try { if (u.id.startsWith('unidade-')) localStorage.setItem('ap-onde', u.id); } catch {}
+    }
+    document.querySelectorAll('.ap-indice [data-sec]').forEach(a => a.classList.toggle('ativo', s && a.dataset.sec === s.id));
+  };
+  let pendente = false;
+  addEventListener('scroll', () => { if (!pendente) { pendente = true; requestAnimationFrame(() => { aoRolar(); pendente = false; }); } }, { passive: true });
+  aoRolar();
+
+  // continuar de onde parou
+  let onde = null; try { onde = localStorage.getItem('ap-onde'); } catch {}
+  const alvo = onde && document.getElementById(onde);
+  const cont = document.getElementById('continuar');
+  if (location.hash && document.getElementById(location.hash.slice(1))) {
+    document.getElementById(location.hash.slice(1)).scrollIntoView();
+  } else if (alvo && onde !== 'unidade-1') {
+    cont.textContent = 'Continuar: ' + (alvo.dataset.titulo || '').split('·')[0].trim();
+    cont.classList.add('ver');
+    cont.onclick = () => { alvo.scrollIntoView({ behavior: 'smooth' }); cont.classList.remove('ver'); };
+    addEventListener('scroll', function some() { if (scrollY > 900) { cont.classList.remove('ver'); removeEventListener('scroll', some); } }, { passive: true });
+  }
+
+  // impressão: carrega todas as figuras antes de abrir a janela
+  document.getElementById('imprimir').onclick = async () => {
+    const b = document.getElementById('imprimir'); const txt = b.innerHTML;
+    b.textContent = 'Preparando…'; b.disabled = true;
+    const imgs = [...docEl.querySelectorAll('img')];
+    imgs.forEach(i => i.loading = 'eager');
+    await Promise.all(imgs.map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
+    await document.fonts.ready;
+    b.innerHTML = txt; b.disabled = false;
+    const tituloAntigo = document.title;
+    document.title = 'Apostila Arrais-Amador e Motonauta - Escola Nautica Rei dos Mares';
+    window.print();
+    document.title = tituloAntigo;
+  };
+}
+</script>
+</body>
+</html>
