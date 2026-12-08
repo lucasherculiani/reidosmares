@@ -70,16 +70,19 @@ export function htmlAbertura(intro, unidades, img = IMG_BASE) {
   const sumario = unidades.map(u => `<li><a href="#unidade-${u.n}"><span>${u.n === 11 ? '+' : String(u.n).padStart(2, '0')}</span>
       <b>${esc(u.n === 11 ? 'Anexos: Bandeiras do Código Internacional de Sinais e Quadro de Infrações' : u.titulo)}</b>
       <em>${esc(u.categoria || '')}</em></a></li>`).join('');
-  return `<section class="ap-capa" id="capa">
-      <div class="ap-capa-topo"><img src="/assets/img/logo-320.png" alt="Escola Náutica Rei dos Mares"><div><strong>Escola Náutica<br>Rei dos Mares</strong><span>Guaratuba · PR</span></div></div>
+  return `<section class="ap-capa" id="capa" style="--capa:url('${img}capa-fundo.webp')">
+      <div class="ap-capa-topo"><img src="/assets/img/logo-320.png" alt="Escola Náutica Rei dos Mares"><div><span>Escola Náutica</span><strong>Rei dos Mares</strong><em>Guaratuba · PR</em></div></div>
       <div class="ap-capa-meio">
         <span class="ap-capa-rotulo">Apostila preparatória</span>
-        <h1>Arrais-Amador<br>e Motonauta</h1>
+        <h1>Arrais-Amador<br><span>e Motonauta</span></h1>
+        <i class="ap-capa-traco"></i>
         <p>Obtenção da Carteira de Habilitação para conduzir embarcações e pilotar moto aquática na atividade de esporte e recreio, nos limites da navegação interior.</p>
+        <div class="ap-capa-selos"><b>8ª edição</b><span>Base: NORMAM-03/DPC e NORMAM-34/DPC</span></div>
       </div>
       <div class="ap-capa-base">
-        <div class="ap-capa-info"><span>8ª edição</span><span>Base: NORMAM-03/DPC e NORMAM-34/DPC</span></div>
-        <div class="ap-capa-contato"><span>WhatsApp <b>(41) 99631-2186</b></span><span>Instagram <b>@reidosmares_escolanautica</b></span><span>Simulados <b>reidosmares.com.br/aluno</b></span></div>
+        <div><small>WhatsApp</small><b>(41) 99631-2186</b></div>
+        <div><small>Instagram</small><b>@reidosmares_escolanautica</b></div>
+        <p>Simulados: reidosmares.com.br/aluno</p>
       </div>
     </section>
     <section class="ap-unidade ap-intro" id="apresentacao" data-titulo="Apresentação">
