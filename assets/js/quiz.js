@@ -149,7 +149,7 @@ export function htmlChamadaPremium(cfg, { titulo, contexto = 'simulado grátis' 
     <p>${esc(cfg.ofertaTexto)}</p>
     <ul>
       <li>Mais de 100 simulados no padrão da prova da Marinha</li>
-      <li>Apostila completa de Arrais-Amador e Motonauta, para ler e imprimir</li>
+      <li>Apostila completa de Arrais-Amador e Motonauta para estudar online</li>
       <li>Arrais Amador, Motonauta, RIPEAM, balizamento, incêndio, meteorologia e marés</li>
       <li>Correção na hora, com a resposta certa e explicação</li>
       <li>Histórico das suas notas para ver a evolução</li>

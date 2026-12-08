@@ -392,9 +392,22 @@ function banco() {
     <p class="mini" id="apStatus">Verificando…</p>
     <p class="mini">Para publicar ou atualizar, escolha o arquivo <b>apostila-rei-dos-mares.json</b>. Só alunos Premium e administradores conseguem ler. <a href="/aluno/apostila/" target="_blank">Abrir a apostila</a></p>
     <input type="file" id="arqApostila" accept=".json,application/json">
+    <div id="pacoteAp" class="oculto" style="margin-top:14px"><div class="campo"><label for="chaveAp">Chave do pacote da apostila</label><input id="chaveAp" autocomplete="off"></div><button class="btn btn-azul btn-pequeno" id="impPacoteAp">Publicar apostila</button></div>
     <div id="progAp" style="margin-top:12px"></div>
   </div>`;
   statusApostila();
+  // pacote criptografado da apostila (implantação: o arquivo do repositório não serve sem a chave)
+  if (location.hash.startsWith('#apostila')) document.getElementById('pacoteAp').classList.remove('oculto');
+  document.getElementById('impPacoteAp').onclick = async () => {
+    const prog = document.getElementById('progAp');
+    try {
+      prog.innerHTML = '<div class="aviso info">Abrindo o pacote…</div>';
+      const buf = new Uint8Array(await (await fetch('/pacote/apostila.bin', { cache: 'no-store' })).arrayBuffer());
+      const chave = await crypto.subtle.importKey('raw', Uint8Array.from(atob(document.getElementById('chaveAp').value.trim()), ch => ch.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+      const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, chave, buf.slice(12));
+      await importarApostila(JSON.parse(new TextDecoder().decode(claro)));
+    } catch (e) { prog.innerHTML = `<div class="aviso erro">Não foi possível publicar (${esc(e.message || e)}).</div>`; }
+  };
   document.getElementById('arqApostila').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const prog = document.getElementById('progAp');
