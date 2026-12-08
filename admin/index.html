@@ -38,7 +38,7 @@ import { esc, toast, linkZap } from '/assets/js/escola.js';
 import {
   configurado, auth, db, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp, Timestamp,
-  writeBatch, lerConfig, erroAuth, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
+  writeBatch, lerConfig, erroAuth, criarContaAluno, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
   updatePassword, reauthenticateWithCredential, EmailAuthProvider, emailDeUsuario, usuarioDeEmail, USUARIOS_PAINEL
 } from '/assets/js/firebase.js';
 
@@ -231,6 +231,7 @@ function alunos() {
   c.innerHTML = `<div class="bloco">
     <div class="linha"><h3 style="margin:0">Alunos (${lista.length + clientesDoc.filter(c => !c.siteUid && (!t || [c.nome, c.email, c.telefone, c.cpf].join(' ').toLowerCase().includes(t))).length})</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="bA" placeholder="Buscar por nome, e-mail ou WhatsApp" value="${esc(buscaAlunos)}">
+      <button class="btn btn-ouro btn-pequeno" id="novoAluno">+ Cadastrar aluno</button>
       <button class="btn btn-contorno btn-pequeno" id="csvA">Exportar planilha</button></div></div>
     <p class="mini" style="margin-top:-6px">Lista única: alunos com conta no site e clientes cadastrados nos Documentos da Marinha. Quem tem conta no site aparece automaticamente nos Documentos.</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Aluno</th><th>WhatsApp</th><th>Cadastro</th><th>Acesso</th><th>Simulados</th><th>Média</th><th>Ações</th></tr></thead><tbody>
@@ -252,6 +253,7 @@ function alunos() {
     </tbody></table></div></div>`;
   const b = document.getElementById('bA');
   b.oninput = () => { buscaAlunos = b.value; alunos(); const n = document.getElementById('bA'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  document.getElementById('novoAluno').onclick = modalNovoAluno;
   document.getElementById('csvA').onclick = () => baixarCSV('alunos-rei-dos-mares.csv', [['Nome', 'E-mail', 'WhatsApp', 'Cadastro', 'Premium', 'Premium até', 'Simulados feitos'],
     ...usuarios.map(u => [u.nome, u.email, u.telefone, dataBR(u.criadoEm), premiumAtivo(u) ? 'Sim' : 'Não', u.premiumAte ? dataBR(u.premiumAte) : (u.premium ? 'Sem vencimento' : ''), resultados.filter(r => r.uid === u.uid).length])]);
   ligarBotoes(c);
@@ -262,6 +264,68 @@ function ligarBotoes(c) {
   c.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => modalHistorico(b.dataset.hist));
   c.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => modalEditar(b.dataset.editar));
   c.querySelectorAll('[data-excluir]').forEach(b => b.onclick = () => excluir(b.dataset.excluir));
+}
+
+// ---------- cadastro de aluno pelo painel ----------
+function senhaAleatoria() {
+  const letras = 'abcdefghjkmnpqrstuvwxyz', nums = '23456789';
+  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  let s = 'Mar';
+  for (let i = 0; i < 3; i++) s += letras[r(letras.length)];
+  for (let i = 0; i < 3; i++) s += nums[r(nums.length)];
+  return s;
+}
+
+function modalNovoAluno() {
+  const m = modal(`<h3>Cadastrar aluno</h3>
+    <p class="mini">Cria a conta do aluno na área do aluno. Depois você pode liberar o Premium e mandar o acesso pelo WhatsApp.</p>
+    <div class="campo"><label for="naNome">Nome completo</label><input id="naNome" autocomplete="off"></div>
+    <div class="campo"><label for="naTel">WhatsApp</label><input id="naTel" inputmode="tel" placeholder="(41) 99999-9999" autocomplete="off"></div>
+    <div class="campo"><label for="naEmail">E-mail do aluno</label><input id="naEmail" type="email" autocomplete="off" placeholder="É com ele que o aluno entra"></div>
+    <div class="campo"><label for="naSenha">Senha inicial</label>
+      <div style="display:flex;gap:8px"><input id="naSenha" autocomplete="off" value="${senhaAleatoria()}" style="flex:1"><button type="button" class="btn btn-contorno btn-pequeno" id="naGerar">Gerar outra</button></div>
+      <span class="mini">Pelo menos 6 caracteres. O aluno pode trocar depois na área do aluno.</span></div>
+    <div id="naErro"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn btn-contorno btn-pequeno" data-fechar>Cancelar</button><button class="btn btn-ouro btn-pequeno" id="naOk">Cadastrar</button></div>`);
+  m.querySelector('#naGerar').onclick = () => { m.querySelector('#naSenha').value = senhaAleatoria(); };
+  m.querySelector('#naOk').onclick = async () => {
+    const nome = m.querySelector('#naNome').value.trim().replace(/\s+/g, ' ');
+    const telefone = m.querySelector('#naTel').value.trim();
+    const email = m.querySelector('#naEmail').value.trim().toLowerCase();
+    const senha = m.querySelector('#naSenha').value.trim();
+    const erro = t => { m.querySelector('#naErro').innerHTML = `<div class="aviso erro">${t}</div>`; };
+    if (nome.split(' ').length < 2) return erro('Digite o nome completo do aluno.');
+    if (telefone.replace(/\D/g, '').length < 10) return erro('Digite o WhatsApp com DDD.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return erro('Digite um e-mail válido.');
+    if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.');
+    const b = m.querySelector('#naOk'); b.disabled = true; b.textContent = 'Cadastrando…';
+    try {
+      const uid = await criarContaAluno({ nome, telefone, email, senha });
+      usuarios.unshift({ uid, nome, telefone, email, premium: false, criadoEm: Timestamp.now() });
+      m.remove();
+      casca();
+      modalAcessoCriado(uid, senha);
+    } catch (e) {
+      b.disabled = false; b.textContent = 'Cadastrar';
+      erro(e?.code === 'auth/email-already-in-use' ? 'Já existe uma conta com esse e-mail. Procure o aluno na lista.' : esc(erroAuth(e)));
+    }
+  };
+}
+
+function modalAcessoCriado(uid, senha) {
+  const u = usuarios.find(x => x.uid === uid);
+  const texto = `Olá, ${u.nome.split(' ')[0]}! Seu acesso à área do aluno da Escola Náutica Rei dos Mares está pronto.\n\nEntre em: reidosmares.com.br/aluno\nE-mail: ${u.email}\nSenha: ${senha}\n\nLá você faz os simulados e estuda pela apostila. Você pode trocar a senha quando quiser. Bons estudos! ⚓`;
+  const m = modal(`<h3>Aluno cadastrado ✅</h3>
+    <p><b>${esc(u.nome)}</b></p>
+    <div class="aviso info" style="margin-top:0">Entrar em: <b>reidosmares.com.br/aluno</b><br>E-mail: <b>${esc(u.email)}</b><br>Senha: <b>${esc(senha)}</b></div>
+    <p class="mini">Anote ou envie agora: a senha não fica salva no painel.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      ${zapAluno(u.telefone) ? `<a class="btn btn-zap btn-pequeno" target="_blank" href="${zapAluno(u.telefone)}?text=${encodeURIComponent(texto)}">Enviar acesso no WhatsApp</a>` : ''}
+      <button class="btn btn-contorno btn-pequeno" id="copiar">Copiar mensagem</button>
+      <button class="btn btn-ouro btn-pequeno" id="libPremium">Liberar Premium agora</button>
+      <button class="btn btn-contorno btn-pequeno" data-fechar>Fechar</button></div>`);
+  m.querySelector('#copiar').onclick = async () => { try { await navigator.clipboard.writeText(texto); toast('Mensagem copiada.'); } catch { toast('Não foi possível copiar.'); } };
+  m.querySelector('#libPremium').onclick = () => { m.remove(); modalPremium(uid); };
 }
 
 function modalPremium(uid) {

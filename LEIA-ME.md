@@ -19,9 +19,12 @@
 ## Atualizar o site
 Peça a alteração ao Claude. Ele altera o código e envia para o GitHub, que publica sozinho.
 
+## Cadastrar um aluno
+- **Pelo painel:** aba **Alunos** → **+ Cadastrar aluno** (nome, WhatsApp, e-mail e senha inicial). Depois dá para liberar o Premium e enviar o acesso pelo WhatsApp na mesma hora. O aluno troca a senha em **Trocar senha**, na área do aluno.
+- **Pelo próprio aluno:** ele cria a conta em /aluno.
+
 ## Liberar o Premium de um aluno
-1. O aluno cria a conta em /aluno.
-2. No painel (/admin), aba **Alunos**, clique em **Premium** e escolha o período.
+No painel (/admin), aba **Alunos**, clique em **Premium** e escolha o período.
 
 ## Estrutura
 | Caminho | O que é |

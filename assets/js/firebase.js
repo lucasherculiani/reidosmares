@@ -3,11 +3,11 @@
 // A chave "apiKey" de app web é pública por natureza: quem
 // protege os dados são as regras do Firestore (firestore.rules).
 // =========================================================
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile, setPersistence, browserLocalPersistence,
-  updatePassword, reauthenticateWithCredential, EmailAuthProvider
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider, initializeAuth, inMemoryPersistence
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs,
@@ -35,6 +35,23 @@ export {
   signOut, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query,
   where, serverTimestamp, Timestamp, writeBatch, limit, orderBy
 };
+
+// Cadastro de aluno feito pelo painel: usa uma instância separada do Firebase,
+// assim o administrador continua logado. O próprio aluno novo grava o perfil
+// (premium: false), como manda a regra; o Premium é liberado depois pelo admin.
+export async function criarContaAluno({ nome, telefone, email, senha }) {
+  const app2 = initializeApp(firebaseConfig, 'cadastro-' + Date.now());
+  try {
+    const auth2 = initializeAuth(app2, { persistence: inMemoryPersistence });
+    const cred = await createUserWithEmailAndPassword(auth2, email, senha);
+    await updateProfile(cred.user, { displayName: nome });
+    await setDoc(doc(getFirestore(app2), 'usuarios', cred.user.uid), { nome, telefone, email, premium: false, criadoEm: serverTimestamp() });
+    await signOut(auth2);
+    return cred.user.uid;
+  } finally {
+    deleteApp(app2).catch(() => {});
+  }
+}
 
 // Login do painel por usuário (ex.: "sergio"). Por baixo, o Firebase usa um e-mail interno.
 export const DOMINIO_LOGIN = 'reidosmares.com.br';

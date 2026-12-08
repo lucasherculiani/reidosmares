@@ -42,7 +42,7 @@ import { iniciarSimulado, htmlChamadaPremium } from '/assets/js/quiz.js';
 import {
   configurado, auth, db, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile, doc, getDoc, setDoc, updateDoc, addDoc, collection, getDocs,
-  query, where, serverTimestamp, lerConfig, erroAuth
+  query, where, serverTimestamp, lerConfig, erroAuth, updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from '/assets/js/firebase.js';
 
 montarTopo('aluno'); montarRodape();
@@ -165,12 +165,14 @@ function painel() {
       <button class="aba ${aba === 'simulados' ? 'ativa' : ''}" data-aba="simulados">Simulados</button>
       <button class="aba ${aba === 'desempenho' ? 'ativa' : ''}" data-aba="desempenho">Meu desempenho</button>
       <a class="aba" href="/aluno/apostila/" style="text-decoration:none">📘 Apostila</a>
+      <button class="aba" id="trocarSenha">Trocar senha</button>
       <button class="aba" id="sair">Sair</button>
     </div>
   </div></div>
   <main class="secao" style="padding-top:28px"><div class="container" id="conteudo"></div></main>`;
   app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; painel(); });
   document.getElementById('sair').onclick = () => signOut(auth);
+  document.getElementById('trocarSenha').onclick = modalTrocarSenha;
   aba === 'simulados' ? telaSimulados() : telaDesempenho();
 }
 
@@ -274,6 +276,28 @@ function telaDesempenho() {
     ${feitos ? `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Simulado</th><th>Acertos</th><th>Nota</th></tr></thead><tbody>
       ${resultados.map(r => `<tr><td>${r.data?.toDate ? r.data.toDate().toLocaleDateString('pt-BR') : ''}</td><td>${esc(r.titulo)}</td><td>${r.acertos}/${r.total}</td><td><b>${Math.round(r.acertos / r.total * 100)}%</b></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="aviso info">Você ainda não terminou nenhum simulado. Suas notas aparecem aqui.</p>'}`;
+}
+
+function modalTrocarSenha() {
+  const f = document.createElement('div');
+  f.className = 'modal-fundo';
+  f.innerHTML = `<div class="modal"><h3>Trocar minha senha</h3>
+    <div class="campo"><label for="sa">Senha atual</label><input type="password" id="sa" autocomplete="current-password"></div>
+    <div class="campo"><label for="sn">Nova senha (mínimo 6 caracteres)</label><input type="password" id="sn" autocomplete="new-password"></div>
+    <div class="campo"><label for="sr">Repita a nova senha</label><input type="password" id="sr" autocomplete="new-password"></div>
+    <div id="er"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-contorno btn-pequeno" id="cancelaSenha">Cancelar</button><button class="btn btn-azul btn-pequeno" id="okSenha">Salvar nova senha</button></div></div>`;
+  f.onclick = e => { if (e.target === f || e.target.id === 'cancelaSenha') f.remove(); };
+  document.body.appendChild(f);
+  f.querySelector('#okSenha').onclick = async () => {
+    const sa = f.querySelector('#sa').value, sn = f.querySelector('#sn').value, er = f.querySelector('#er');
+    if (sn.length < 6) return er.innerHTML = '<div class="aviso erro">A nova senha precisa ter pelo menos 6 caracteres.</div>';
+    if (sn !== f.querySelector('#sr').value) return er.innerHTML = '<div class="aviso erro">As senhas novas não são iguais.</div>';
+    try {
+      await reauthenticateWithCredential(usuario, EmailAuthProvider.credential(usuario.email, sa));
+      await updatePassword(usuario, sn); f.remove(); toast('Senha alterada!');
+    } catch (ex) { er.innerHTML = `<div class="aviso erro">${ex.code === 'auth/invalid-credential' ? 'Senha atual incorreta.' : erroAuth(ex)}</div>`; }
+  };
 }
 
 function modalPremium() {
