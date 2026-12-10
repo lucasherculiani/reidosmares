@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/img/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/documentos/sidmar.css?v=3">
+<link rel="stylesheet" href="/admin/documentos/sidmar.css?v=4">
 <link rel="stylesheet" href="/admin/documentos/leitor.css">
 <style>
   body{margin:0;background:#f3f6f9;font-family:'Montserrat',system-ui,sans-serif}
@@ -51,7 +51,7 @@
 <section class="sec" id="tre211" hidden></section>
 <section class="sec" id="tre212" hidden></section>
 </div>
-<div id="view"><div class="bar"><button id="volta">← Voltar ao atendimento</button><button class="p" onclick="print()">Imprimir / Salvar PDF</button><span>Na janela de impressão, escolha a impressora ou “Salvar como PDF”.</span></div><div class="sheet" id="sheet"></div></div>
+<div id="view"><div class="bar"><button id="volta">← Voltar ao atendimento</button><button class="p" onclick="print()">Imprimir / Salvar PDF</button><span>Clique num quadradinho para marcar ou desmarcar e na descrição do pedido para escrever. Na janela de impressão, escolha a impressora ou “Salvar como PDF”.</span></div><div class="sheet" id="sheet"></div></div>
 <div id="modal"></div><input type="file" id="fImp" accept=".csv,text/csv" hidden><input type="file" id="fRepImp" accept=".json,application/json" hidden>
 
 </div>
@@ -141,7 +141,7 @@ async function carregar() {
 function iniciarSidmar() {
   return new Promise((ok, falha) => {
     const s = document.createElement('script');
-    s.src = '/admin/documentos/sidmar.js?v=3';
+    s.src = '/admin/documentos/sidmar.js?v=4';
     s.onload = ok; s.onerror = falha;
     document.body.appendChild(s);
   });

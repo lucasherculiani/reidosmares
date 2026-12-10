@@ -1,5 +1,110 @@
 /* SIDMAR (Estudo Náutico), adaptado para a Rei dos Mares: dados no Firebase via SIDLS */
 
+/* ===== Modelos da Capitania dos Portos do Paraná (copiados dos modelos usados pela escola) =====
+   Ficha de inscrição de amador, Requerimento (Anexo 5-H) e Declaração de residência (Anexo 2-I).
+   Os campos deste bloco ficam no cadastro do cliente (valem para as duas abas, 211 e 212). */
+const PR=(()=>{
+const SERV=["1 - CONCESSÃO DE CHA POR CORRESPONDÊNCIA/ EQUIVALÊNCIA PROFISSIONAL","2 – EMISSÃO/RENOVAÇÃO","3 - RENOVAÇÃO DE CHA DE ARA, MSA OU CPA COM AGREGAÇÃO DA CATEGORIA DE MTA) (SERÁ COBRADO APENAS UMA TAXA DE GRU RELATIVO AO SERVIÇO DE RENOVAÇÃO)","4 – EMISSÃO DE CERTIFICADO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","5 - RENOVAÇÃO DO CERTIFICADO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","6 - CANCELAMENTO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","7 - CREDENCIAMENTO DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA ARA","8 - CREDENCIAMENTO DE ÓRGÃO DO ESCOTEIRO DO MAR","9 - CREDENCIAMENTO DE ESTABELECIMENTOS NÁUTICOS PARA CURSO NA CATEGORIA DE VELEIRO","10 - RENOVAÇÃO DO CREDENCIAMENTO: (ASSINALAR A OPÇÃO ABAIXO)","11 - DESCREDENCIAMENTO VOLUNTÁRIO DE ETN-A/PF, ETN-VLA E ÓRGÃO DO ESCOTEIRO DO MAR","12 - PEDIDO DE REVISÃO DE PROVA DE CAPITÃO-AMADOR"];
+const REN=["A) DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA ARA","B) DE ÓRGÃO DO ESCOTEIRO DO MAR","C) DE ESTABELECIMENTOS NÁUTICOS PARA CURSO NA CATEGORIA DE VELEIRO"];
+const CAT=["Motonauta","Arrais Amador","Mestre Amador","Capitão Amador","Arrais Amador e Motonauta","Mestre Amador e Motonauta","Capitão Amador e Motonauta"];
+const FS=["PROVA","RENOVAÇÃO","2º VIA DA HABILITAÇÃO DE AMADOR","CONCESSÃO","INCLUSÃO DE CATEGORIA"];
+const FSD=["PROVA DE","RENOVAÇÃO DE","2ª VIA DA CHA DE","CONCESSÃO DE","INCLUSÃO DA CATEGORIA"];
+const F=["Ficha de inscrição e requerimento (modelos do Paraná)",[
+ ["prCat","Ficha: categoria",3,"sel",CAT],["prEscola","Ficha: escola náutica da aula prática",3],
+ ["prFicha","Ficha: serviço a ser prestado",6,"chk",FS],
+ ["prReq","Requerimento 5-H: serviços (pode marcar mais de um)",6,"chk",SERV],
+ ["prRen","Requerimento 5-H, item 10: renovação de",6,"chk",REN],
+ ["prDesc","Requerimento 5-H: descrição do pedido (em branco = montada pela categoria e serviço da ficha, ex.: PROVA DE ARRAIS AMADOR E MOTONAUTA)",6]]];
+const KEYS=F[1].map(x=>x[0]);
+const DEF={prEscola:"REI DOS MARES"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const has=(v,i)=>(","+(v||"")+",").includes(","+i+",");
+const dt=v=>{if(!v)return"";const p=String(v).split("-");return p.length==3?p[2]+"/"+p[1]+"/"+p[0]:esc(v)};
+const SEXO=["MASCULINO","FEMININO"];
+return{F,KEYS,DEF,docs:get=>{
+ const D=()=>({...DEF,...get()});
+ const U=(d,k)=>esc(String(d[k]==null?"":d[k]).toUpperCase());
+ const E=(d,k)=>esc(d[k]);
+ const b=v=>v?`<b>${v}</b>`:"";
+ const lin=w=>`<span class="pr-ln" style="min-width:${w}mm"></span>`;
+ const dataBr=d=>d.dd?dt(d.dd):`${lin(9)}/${lin(9)}/${lin(14)}`;
+ const cu=d=>{const l=String(d.loc||"").split(",").map(s=>s.trim()).filter(Boolean);return[(l[0]||d.cidade||"").toUpperCase(),(l[1]||d.uf||"").toUpperCase()]};
+ const cidUf=(d,sep)=>{const[c,u]=cu(d);return esc(c+(u?sep+u:""))};
+ const cidPar=d=>{const[c,u]=cu(d);return esc(c+(u?" ("+u+")":""))};
+ const ender=d=>[U(d,"rua")+(d.num?", "+U(d,"num"):""),U(d,"compl")].filter(Boolean).join(" - ");
+ const box=on=>`<span class="ck pr-ck" title="Clique para marcar ou desmarcar">${on?"X":""}</span>`;
+ const par=on=>`(<span class="pr-pk" title="Clique para marcar ou desmarcar">${on?"X":"&nbsp;&nbsp;"}</span>)`;
+ const sexo=d=>d.sexo===""||d.sexo==null?"":(SEXO[+d.sexo]||U(d,"sexo"));
+ const desc=d=>{if(String(d.prDesc||"").trim())return U(d,"prDesc");const c=d.prCat===""||d.prCat==null?"":CAT[+d.prCat];if(!c)return"";const s=FS.map((x,i)=>has(d.prFicha,i)?FSD[i]+" "+c:"").filter(Boolean);return esc((s.length?s.join(" E "):"PROVA DE "+c).toUpperCase())};
+ const ficha=()=>{const d=D(),cat=d.prCat===""||d.prCat==null?-1:+d.prCat,cb=i=>`${par(cat==i)}${CAT[i]}`;return`<div class="page pr pr-ficha">
+<div class="pr-c pr-u"><b>MARINHA DO BRASIL</b></div><div class="pr-c pr-u"><b>CAPITANIA DOS PORTOS DO PARANÁ</b></div>
+<div class="pr-c" style="margin-top:9mm">FICHA DE INSCRIÇÃO DE AMADOR</div><div class="pr-c pr-u">(Preencher em letra de forma)</div>
+<p style="margin-top:6mm">NOME: ${b(U(d,"nome"))}</p>
+<p>NACIONALIDADE: ${b(U(d,"nac"))}${lin(18)}NATURALIDADE UF: ${b(U(d,"nat"))}</p>
+<p><b>CATEGORIA:</b></p>
+<div class="pr-cat4"><span>${cb(0)}</span><span>${cb(1)}</span><span>${cb(2)}</span><span>${cb(3)}</span></div>
+<div class="pr-cat3"><span>${cb(4)}</span><span>${cb(5)}</span><span>${cb(6)}</span></div>
+<p style="margin-top:4mm"><b>SERVIÇO À SER PRESTADO:</b></p>
+<p class="pr-in">${FS.slice(0,4).map((t,i)=>`${par(has(d.prFicha,i))} ${t}`).join(" &nbsp; ")}</p>
+<p class="pr-in">${par(has(d.prFicha,4))} ${FS[4]}</p>
+<div class="pr-dados">
+<p>NOME DA ESCOLA NÁUTICA QUE OBTEVE AULA PRÁTICA: ${b(U(d,"prEscola"))}${lin(30)}</p>
+<p>CPF: ${b(E(d,"cpf"))} &nbsp; RG: ${b(U(d,"ident"))}${lin(22)}ORGÃO EXPEDIDOR: ${b(U(d,"orgao"))}${lin(18)}</p>
+<p>DATA DE NASC: ${b(dt(d.nasc))} &nbsp; SEXO: ${b(sexo(d))} &nbsp; DATA DE EMISSÃO DO RG: ${b(dt(d.dataEm))}</p>
+<p>ENDEREÇO: ${b(ender(d))} ${lin(8)}BAIRRO: ${b(U(d,"bairro"))}${lin(40)}</p>
+<p>CIDADE: ${b(U(d,"cidade"))} &nbsp; ESTADO: ${b(U(d,"uf"))} &nbsp; CEP: ${b(E(d,"cep"))} - &nbsp; CELULAR: ${b(E(d,"cel")||E(d,"tel"))}${lin(18)}</p>
+<p>N° DE REGISTRO DA CNH: ${b(E(d,"cnhNum"))}${lin(12)}DATA DE VALIDADE DA CNH: ${b(dt(d.cnhVal))}${lin(14)}</p>
+<p>E-MAIL: <b class="pr-mail">${E(d,"email")}</b></p>
+<p>LOCAL: ${b(cidPar(d))}${lin(14)}DATA: <b>${dataBr(d)}.</b></p>
+</div>
+<div class="pr-assin pr-assin-d"><span>ASSINATURA DO CANDIDATO</span></div>
+<ol class="pr-req">
+<li><b>Cópia autenticada da Cart. de Identidade e CPF.</b> (a autenticação poderá ser feita no próprio local de inscrição, mediante cotejo da cópia com o original)</li>
+<li><b>CNH dentro do prazo de validade ou Atestado Médico</b> que comprove bom estado de saúde FÍSICO e MENTAL, especificando as acuidades AUDITIVA e VISUAL.</li>
+<li><b>Requerimento e Ficha de inscrição</b> (que também poderá ser adquirido na Capitania dos Portos)</li>
+<li><b>Cópia do Comprovante de Residência</b> (conta de água, luz ou telefone)</li>
+<li><b>Atestado de Embarque,</b> para a categoria MTA <b>anexo 5-E</b> e ARA <b>anexo 5-F</b> da <b>NORMAM 03</b>.</li>
+<li><b>No caso de estrangeiro, apresentar comprovante de permanência legal no pai</b></li>
+</ol>
+<div class="pr-taxas"><b><span>- Taxa de Inscrição para EXAME DE HABILITAÇÃO DE AMADOR</span><i></i><span>VALOR...R$ 40,00</span></b>
+<b><span>- Taxa de Renovação</span><i></i><span>VALOR...R$ 50,00</span></b>
+<b><span>- Taxa de 2ª VIA</span><i></i><span>VALOR...R$ 50,00</span></b></div>
+<div class="pr-links"><b>Diretoria de Portos e Costas <i>www.dpc.mar.mil.br</i></b><b>Diretoria de Hidrografia e Navegação <i>www.dhn.mar.mil.br</i></b><b>Capitania dos Portos do Paraná <i>www.mar.mil.br/cppr</i></b></div>
+<div class="pr-c pr-u pr-guia"><b>A GUIA DE RECOLHIMENTO PODERÁ SER IMPRESSA PELA INTERNET E O PAGAMENTO EFETUADO NA REDE BANCÁRIA.</b></div>
+</div>`};
+ const req=()=>{const d=D(),o=(on,t,c="")=>`<div class="pr-o ${c}">${box(on)}<span>${t}</span></div>`;return`<div class="page pr pr-req5h">
+<div class="pr-nm"><b>NORMAM-211/DPC</b></div><div class="pr-c"><b>ANEXO 5-H</b></div>
+<p class="pr-in">Ao: Sr. Capitão dos Portos, Delegado ou Agente</p>
+<div class="pr-c"><b>REQUERIMENTO</b></div>
+<div class="pr-in pr-cad"><div>Eu ${b(U(d,"nome"))}</div>
+<div>CPF : ${b(E(d,"cpf"))} &nbsp;Identidade nº ${b(U(d,"ident"))} &nbsp; Órgão &nbsp;expedidor ${b(U(d,"orgao"))}</div>
+<div>Residente: ${b(ender(d))} &nbsp;Bairro: ${b(U(d,"bairro"))}</div>
+<div>Cidade: ${b(U(d,"cidade"))} UF ${b(U(d,"uf"))} &nbsp; &nbsp; &nbsp; CEP ${b(E(d,"cep"))}</div>
+<div>Celular: ${b(E(d,"cel")||E(d,"tel"))}</div>
+<div>email: <b class="pr-mail">${E(d,"email")}</b></div></div>
+<p style="margin-top:5mm">Vem requerer a V. Sª &nbsp;a realização do seguinte serviço:</p>
+<div class="pr-lista">${SERV.map((t,i)=>o(has(d.prReq,i),t)+(i==9?REN.map((u,j)=>o(has(d.prRen,j),u,"pr-sub")).join(""):"")).join("")}</div>
+<p class="pr-desc">DESCRIÇÃO DO PEDIDO: &nbsp;<b class="pr-ed" contenteditable="true" spellcheck="false" title="Clique para escrever">${desc(d)}</b><span class="pr-ln pr-fill"></span></p>
+<p style="margin:3mm 0 0">Observações:</p>
+<p style="margin:0">1) O requerente poderá requerer mais de uma opção de serviço no requerimento; e</p>
+<p style="margin:0;text-align:justify">2) Deverá ser apensada ao presente requerimento toda a documentação pertinente e exigida na NORMAM-211/DPC, para os serviços solicitados.</p>
+<p style="margin-top:6mm"><b>${cidUf(d," - ")}, ${dataBr(d)}</b></p>
+<div class="pr-ass2"><div><b>${E(d,"cpf")||"&nbsp;"}</b><span>CPF</span></div><div><b>&nbsp;</b><span class="pr-top">assinatura do requerente</span></div></div>
+<div class="pg">- 5-H-1 -</div></div>`};
+ const res=()=>{const d=D(),endc=[ender(d),U(d,"bairro"),cidUf(d," - ")].filter(Boolean).join(" – ")+(d.cep?" &nbsp;CEP: "+E(d,"cep"):"");return`<div class="page pr pr-res2i">
+<div class="pr-nm"><b>NORMAM-211/DPC</b></div>
+<div class="pr-c" style="margin-top:7mm"><b>ANEXO 2-I</b></div><div class="pr-c"><b>DECLARAÇÃO DE RESIDÊNCIA</b></div>
+<p style="margin-top:8mm">Sr. Capitão dos Portos/Delegado/Agente ${d.del?b(U(d,"del")):"...................................."}</p>
+<p class="pr-txt" style="margin-top:9mm">Eu ${b(U(d,"nome"))} CPF ${b(E(d,"cpf"))} nacionalidade ${b(U(d,"nac"))}, naturalidade ${b(U(d,"nat"))} &nbsp;Celular ${b(E(d,"cel")||E(d,"tel"))} email: <b class="pr-mail">${E(d,"email")}</b> &nbsp;Na falta de documentos para comprovação de residência, em conformidade com o disposto na Lei nº 7.115, de 29 de agosto de 1983, <b>DECLARO</b> para os devidos fins, sob as penas da Lei, ser residente e domiciliado no endereço ${b(endc?endc+".":"")}</p>
+<p class="pr-just" style="margin-top:7mm">Declaro ainda, estar ciente de que a falsidade da presente declaração pode implicar na sanção penal prevista no Art. 299 do Código Penal, conforme transcrição abaixo:</p>
+<p class="pr-just" style="margin-top:5mm">“Art. 299 - Omitir, em documento público ou particular, declaração que nele deveria constar, ou nele inserir ou fazer inserir Declaração falsa ou diversa da que deveria ser escrita, com o fim de prejudicar direito, criar obrigação ou alterar a verdade sobre o fato juridicamente relevante”</p>
+<p class="pr-just" style="margin-top:0">“Pena: reclusão de 1 (um) a 5 (cinco) anos e multa, se o documento é público e reclusão de 1 (um) a 3 (três) anos, se o documento é particular”.</p>
+<p style="text-align:right;margin-top:6mm">(Cidade), <b>${cidUf(d," ")} ${dataBr(d)}.</b></p>
+<div class="pr-assin pr-assin-d" style="margin-top:20mm"><span>Assinatura do Requerente</span></div>
+<div class="pg">- 2-I-1 -</div></div>`};
+ return[["prFicha","Ficha de inscrição de amador (Capitania do Paraná)",ficha],["prReq","Requerimento (Anexo 5-H)",req],["prRes","Declaração de residência (Anexo 2-I)",res]];
+}}})();
+
 const S212=(()=>{let D={};
 const NAT=["Inscrição","Transferência de proprietário","Atualização de dados","Cancelamento de Inscrição","Transferência de jurisdição"];
 const TIE=["Inscrição","Cancelamento de Inscrição da Moto Aquática - MA","Transferência de Propriedade","Transferência de Jurisdição","Transferência de Propriedade e Jurisdição","Mudança de Nome da Embarcação para:","Renovação de TIE - Houve alteração de características da embarcação?","2a Via de TIE – Motivo:","Alteração de dados cadastrais da embarcação","Alteração dados cadastrais do proprietário","Outros serviços (especificar)"];
@@ -17,7 +122,7 @@ const F=[
 ["Venda",[["nf","Nota fiscal nº",2],["dv","Data da venda",2,"date"],["lv","Local da venda",2],["vend","Vendedor",4],["cnpjV","CPF/CNPJ do vendedor",2]]],
 ["Atendimento",[["del","Capitania, Delegacia ou Agência (cidade)",3],["loc","Local da assinatura (cidade, UF)",3],["dd","Data do documento (opcional)",3,"date"]]],
 ["Autorização de transferência (Anexo 2-D): co-proprietário, comprador e valor",[["coNome","Co-proprietário: nome",3],["coCpf","CPF/CNPJ",1],["coTel","Telefone",2],["coEmail","E-mail",6],["cNome","Comprador: nome",4],["cCpf","CPF/CNPJ",2],["cTel","Telefone",2],["cEmail","E-mail",4],["cRua","Rua",3],["cNum","Número",1],["cCompl","Complemento",2],["cBairro","Bairro",2],["cCidade","Cidade",2],["cCep","CEP",2],["valor","Valor da venda",3]]],
-["Natureza e serviços",[["nat1","BDMOTO: natureza do requerimento",3,"sel",NAT],["tie","TIE: serviço requerido",3,"sel",TIE],["tn1","Novo nome · 1ª opção",2],["tn2","2ª opção",2],["tn3","3ª opção",2],["tAlt","Renovação: houve alteração de características?",2,"sel",SN],["tMot","2ª via: motivo",2,"sel",MOT],["tOut","Outros serviços (especificar)",2],["tObs","2ª linha de “Outros serviços”",6],["cha","CHA: serviço requerido",6,"sel",CHS],["cCond","CHA: declara que conduz ou já conduziu moto aquática?",3,"sel",SN],["cDesc","CHA: descrição do pedido",3],["pCha","Perda da CHA: situação",3,"sel",PC]]]
+["Natureza e serviços",[["nat1","BDMOTO: natureza do requerimento",3,"sel",NAT],["tie","TIE: serviço requerido",3,"sel",TIE],["tn1","Novo nome · 1ª opção",2],["tn2","2ª opção",2],["tn3","3ª opção",2],["tAlt","Renovação: houve alteração de características?",2,"sel",SN],["tMot","2ª via: motivo",2,"sel",MOT],["tOut","Outros serviços (especificar)",2],["tObs","2ª linha de “Outros serviços”",6],["pCha","Perda da CHA: situação",3,"sel",PC]]]
 ];
 const DEF={};
 const $=s=>document.querySelector(s);
@@ -51,13 +156,7 @@ const pg=t=>`<div class="pg">- ${t} -</div>`;
 const cab2=(an,t)=>`<div class="nm"><span class="bx">NORMAM-212/DPC</span></div><h2 class="a">${an}</h2><h2>${t}</h2>`;
 const sigR=(t)=>`<div class="sg" style="justify-content:flex-end"><div style="flex:0 0 78mm">${t}</div></div>`;
 const NOTA=(n)=>`<tr><td colspan="2" class="c"><small>${n}</small></td></tr>`;
-const DOCS=[
-["res","Declaração de residência (Anexo 1-C)",()=>`<div class="page m">${cab2("ANEXO 1-C","DECLARAÇÃO DE RESIDÊNCIA")}<p style="margin:14px 0 22px">Sr. Capitão dos Portos de <b>${V("del")}</b></p>
-<div class="r">${f("Eu",V("nome"))}</div><div class="r">${f("CPF",V("cpf"))}${f("nacionalidade",V("nac"))}${f("naturalidade",V("nat"))}</div>
-<div class="r">${f("Telefone (DDD e nº)",V("tel"))}${f("celular",V("cel"))}</div><div class="r">${f("e-mail",V("email"))}</div>
-<p class="pp" style="line-height:1.8">Na falta de documentos para comprovação de residência, em conformidade com o disposto na Lei nº 7.115, de 29 de agosto de 1983, <b>DECLARO</b> para os devidos fins, sob as penas da Lei, ser residente e domiciliado no endereço</p><div class="r">${f("",ENDER())}</div>
-<br>${CIENTE}${ART}<div style="text-align:right;margin-top:16px">${data()}</div>
-<div class="sg" style="justify-content:flex-end;margin-top:30px"><div style="flex:0 0 78mm">Assinatura do Requerente</div></div>${pg("1-C-1")}</div>`],
+const DOCS=[...PR.docs(()=>D),
 ["tie","Requerimento TIE (Anexo 2-A)",()=>{const s=sel("tie"),P=i=>`${pr(s==i)} ${TIE[i]}`;return`<div class="page m">${cab2("ANEXO 2-A","REQUERIMENTO PARA INSCRIÇÃO OU TRANSFERÊNCIA DE PROPRIEDADE E/OU JURISDIÇÃO DE MOTO AQUÁTICA OU DO SEU PROPRIETÁRIO")}<p style="margin:12px 0 26px">SR. CAPITÃO DOS PORTOS (DELEGADO) OU (AGENTE)</p>
 <p style="margin:0 0 4px">REQUERENTE</p><div class="r">${f("NOME",V("nome"))}</div>
 <div class="r">${f("ENDEREÇO",V("rua"))}${f("Nº",V("num"),"n")}${f("APTO/SALA",V("compl"))}</div>
@@ -140,14 +239,6 @@ ${r("<small>Assinatura do Proprietário</small>","<small>Assinatura do Co-Propri
 <div class="page m"><div class="nm">NORMAM-212/DPC</div><table class="tb" style="margin-top:6mm"><tr><td class="tall" style="height:40mm;vertical-align:top"><small>Reconhecimento de firma do comprador por autenticidade</small></td></tr></table>
 <p class="pp" style="font-size:9pt">a) Este documento, devidamente preenchido e com o reconhecimento das firmas por autenticidade deverá ser apresentado dentro do prazo de 15 dias para as embarcações registradas e de 60 dias para as embarcações inscritas, juntamente com os demais documentos necessários à transferência de propriedade contidos no artigo 2.11.</p>
 <p class="pp" style="font-size:9pt">b) Para evitar a incidência de multas sobre o vendedor, recomenda-se que este preencha a Comunicação de Transferência de Propriedade (anexo 2-E) e apresente em qualquer Capitania, Delegacia ou Agência (CP/DL/AG).</p>${pg("2-D-2")}</div>`}],
-["cha","Requerimento CHA (Anexo 3-A)",()=>{const s=sel("cha");return`<div class="page sm"><div class="nm">NORMAM-212/DPC</div><div class="an">ANEXO 3-A</div><h2>REQUERIMENTO</h2><p><b>Ao: Sr. CAPITÃO DOS PORTOS (DELEGADO) OU (AGENTE)</b></p>
-${eu()}<div class="r">${f("CPF",V("cpf"))}${f("IDENTIDADE Nº",V("ident"))}${f("ORG EXP",V("orgao"))}</div>
-<div class="r">${f("RESIDENTE",V("rua"))}</div><div class="c" style="font-size:8pt">(rua, avenida, etc)</div>${end()}<div class="r">${f("TEL",V("tel"))}${f("CELULAR",V("cel"))}</div><div class="r">${f("EMAIL",V("email"))}</div>
-<p>Venho requerer a V. Sa. a realização do seguinte serviço:</p>
-${CHS.map((t,i)=>o(s==i,t)+(i==2?`<div class="o" style="margin-left:8mm">${ck(s==2&&sel("cCond")==0)} Declaro que conduzo ou já conduzi Moto Aquática</div>`:"")+(i==5||i==6?`<div class="o" style="margin-left:8mm">${ck(0)} NÃO HOUVE ALTERAÇÃO NOS DADOS APRESENTADOS NO CREDENCIAMENTO ANTERIOR</div><div class="o" style="margin-left:8mm">${ck(0)} HOUVE ALTERAÇÃO NOS DADOS APRESENTADOS NO CREDENCIAMENTO ANTERIOR. A DOCUMENTAÇÃO EXIGIDA NO CREDENCIAMENTO INICIAL DEVERÁ SER APRESENTADA PARA A EFETIVA RENOVAÇÃO.</div>`:"")).join("")}
-<div class="r" style="margin-top:10px">${f("DESCRIÇÃO DO PEDIDO:",V("cDesc"))}</div>
-<p><b>Observações:</b><br>1) O requerente deverá marcar apenas uma opção por requerimento. Caso deseje requerer outro serviço, o interessado deverá apresentar novo requerimento; e<br>2) Deverá ser apensada ao presente requerimento toda a documentação pertinente e exigida nas Normas da Autoridade Marítima (NORMAM-212/DPC), para os serviços solicitados.</p>
-<div class="sg"><div class="t">${data()}</div><div>CPF / ASSINATURA DO REQUERENTE</div></div></div>`}],
 ["pcha","Perda da CHA (Anexo 3-D)",()=>{const s=sel("pCha"),fc=(v,c,w)=>`<span class="fc"><u class="l" style="min-width:${w}mm">${v||"&nbsp;"}</u><em>${c}</em></span>`;return`<div class="page m">${cab2("ANEXO 3-D","DECLARAÇÃO DE EXTRAVIO, FURTO, ROUBO OU DANO DA CHA DE MOTONAUTA")}<br>
 <p class="pp3">Eu, ${fc(V("nome"),"(nome completo)",92)}, portador da Carteira de Identidade nº ${fc(V("ident"),"&nbsp;",36)}, ${fc(V("orgao"),"(Órgão Expedidor)",30)}, expedida em ${dl("dataEm")}, CPF nº ${fc(V("cpf"),"&nbsp;",38)}, residente à ${fc(V("rua"),"(rua/avenida)",52)}, ${fc(V("num")+(D.compl?" / "+V("compl"):""),"(nº/complemento)",32)}, ${fc(V("bairro"),"(bairro)",32)}, ${fc(V("cep"),"(CEP)",24)}, ${fc(V("cidade")+(D.uf?"/"+V("uf"):""),"(cidade/UF)",38)}, telefone ${fc(V("tel")||V("cel"),"&nbsp;",38)}, declaro que a minha Carteira de Habilitação de Amador (CHA) de Motonauta de nº ${fc(V("chaNum"),"(arrais, mestre, capitão etc)",44)}, emitida em ${dl("chaEm")} foi:</p>
 ${PC.map((t,i)=>`<div class="o3">${ckb(s==i)} ${t[0]+t.slice(1).toLowerCase()}.</div>`).join("")}<br>${CIENTE}${ART}<p style="margin-top:22px">${longDt()}</p>${sigR("Assinatura do Declarante")}<p style="margin-top:22px">Anexar: cópia do comprovante de residência.</p>${pg("3-D-1")}</div>`}]
@@ -167,7 +258,7 @@ const PC=["EXTRAVIADA","ROUBADA","FURTADA","DANIFICADA"];
 const SN=["Sim","Não"],PROC=["a) Inclusão","b) Alteração","c) Desativação","d) Reativação","e) Exclusão"],REG=["Embarcação sujeita a registro no TM","Embarcação não sujeita a registro no TM"],TON=["antes Tonnage 69","depois Tonnage 69"],PROP=["com propulsão","sem propulsão"];
 const has=(k,i)=>(","+(D[k]||"")+",").includes(","+i+",");
 const F=[
-["Proprietário / requerente",[["nome","Nome completo",4],["nasc","Data de nascimento",2,"date"],["ident","Identidade nº",2],["orgao","Órgão emissor",2],["dataEm","Data de emissão",2,"date"],["cpf","CPF/CNPJ",2],["nac","Nacionalidade",2],["nat","Naturalidade",2],["tel","Telefone",3],["cel","Celular",3],["email","E-mail",6]]],
+["Proprietário / requerente",[["nome","Nome completo",4],["nasc","Data de nascimento",2,"date"],["sexo","Sexo",2,"sel",["Masculino","Feminino"]],["ident","Identidade nº",2],["orgao","Órgão emissor",2],["dataEm","Data de emissão",2,"date"],["cpf","CPF/CNPJ",2],["nac","Nacionalidade",2],["nat","Naturalidade (cidade - UF)",2],["tel","Telefone",2],["cel","Celular",2],["email","E-mail",6]]],
 ["CNH (se houver)",[["cnhNum","CNH nº de registro",2],["cnhCat","Categoria da CNH",2],["cnhVal","Validade da CNH",2,"date"]]],
 ["Endereço",[["rua","Rua / avenida",4],["num","Nº",1],["compl","Complemento",1],["bairro","Bairro",2],["cidade","Cidade",2],["uf","UF",1],["cep","CEP",1]]],
 ["CHA (se houver)",[["chaNum","CHA nº",2],["chaCat","Categoria",2],["chaEm","Emitida em",2,"date"]]],
@@ -176,7 +267,7 @@ const F=[
 ["Venda",[["nf","Nota fiscal nº",2],["dv","Data da venda",2,"date"],["lv","Local da venda",2],["vend","Vendedor",4],["cnpjV","CPF/CNPJ do vendedor",2]]],
 ["Atendimento",[["del","Delegacia / Capitania / Agência (cidade)",3],["loc","Local da assinatura (cidade, UF)",3],["dd","Data do documento (opcional)",3,"date"],["areaNav","Área de Navegação",3,"sel",["Interior","Costeira","Oceânica"]]]],
 ["BADE e declarações de construção",[["bProc","BADE: processo",2,"sel",PROC],["bReg","BADE: registro no Tribunal Marítimo",4,"sel",REG],["dInsc","Data de inscrição",2,"date"],["sit","Situação atual",2],["cpIns","CP/DL/AG de inscrição",2],["bHip","Hipoteca?",2,"sel",SN],["lc","Nº da licença de construção",2],["apol","Apólice do seguro obrigatório nº",2],["apolV","Validade da apólice",2,"date"],["bTon","Arqueação (Tonnage 69)",2,"sel",TON],["cLocal","Construção: local",3],["cIni","Obra iniciada em",2,"date"],["cFim","Concluída em",2,"date"],["cProp","Propulsão",2,"sel",PROP],["cResp","Responsável técnico (título e nome)",4],["crea","CREA nº",2]]],
-["Serviços e opções",[["natB","BSADE: natureza do requerimento",6,"chk",NAT],["tie","TIE: serviços requeridos",6,"chk",TIE],["tn1","Novo nome · 1ª opção",2],["tn2","2ª opção",2],["tn3","3ª opção",2],["tAlt","Renovação: houve alteração de características?",2,"sel",SN],["tMot","2ª via: motivo",2,"sel",MOT],["tOut","Outros serviços (especificar)",2],["tObs","Observação final do requerimento TIE",6],["cha","CHA: serviço requerido",6,"sel",CHS],["cRen","CHA (10): renovação de",6,"sel",CRN],["cDesc","CHA: descrição do pedido",6],["pTie","Perda de documento (2-J)",3,"sel",PTI],["pCha","Perda da CHA: situação",3,"sel",PC]]]
+["Serviços e opções",[["natB","BSADE: natureza do requerimento",6,"chk",NAT],["tie","TIE: serviços requeridos",6,"chk",TIE],["tn1","Novo nome · 1ª opção",2],["tn2","2ª opção",2],["tn3","3ª opção",2],["tAlt","Renovação: houve alteração de características?",2,"sel",SN],["tMot","2ª via: motivo",2,"sel",MOT],["tOut","Outros serviços (especificar)",2],["tObs","Observação final do requerimento TIE",6],["pTie","Perda de documento (2-J)",3,"sel",PTI],["pCha","Perda da CHA: situação",3,"sel",PC]]]
 ];
 const DEF={};
 const $=s=>document.querySelector(s);
@@ -218,7 +309,7 @@ const dts=()=>{if(!D.dd)return`${ul("",10)} de ${ul("",30)} de ${ul("",14)}`;con
 const potT=()=>[1,2,3].reduce((a,i)=>a+(parseFloat(String(D["p"+i]||"").replace(",","."))||0),0);
 const CIENTE2=CIENTE.replace("art. 299","Art. 299"),ART2=`<div class="ar">“Art. 299 – Omitir, em documento público ou particular, declaração que nele deveria constar, ou nele inserir ou fazer inserir Declaração falsa ou diversa da que deveria ser escrita, com o fim de prejudicar direito, criar obrigação ou alterar a verdade sobre o fato juridicamente relevante”</div><div class="ar">“Pena: reclusão de 1 (um) a 5 (cinco) anos e multa, se o documento é público e reclusão de 1 (um) a 3 (três) anos, se o documento é particular”.</div>`;
 const fc=(v,c,w)=>`<span class="fc"><u class="l" style="min-width:${w}mm">${v||"&nbsp;"}</u><em>${c}</em></span>`;
-const DOCS=[
+const DOCS=[...PR.docs(()=>D),
 ["bs","BSADE (Anexo 2-B)",()=>{const cb=i=>`<td class="cb">${ckb(has("natB",i))}</td><td>${NAT[i]}</td>`,mot=n=>`<tr>${tdc(n+"º Motor/Marca",V("m"+n))}${tdc("Potência",V("p"+n))}${tdc("Nº Série",V("s"+n))}</tr>`;return`<div class="page sm m bsade"><h2 class="a" style="margin:0 0 3px">ANEXO 2-B</h2>
 <table class="tb">${CG}
 <tr><td colspan="6" class="c bsade-head"><b>MARINHA DO BRASIL<br>DIRETORIA DE PORTOS E COSTAS</b></td></tr>
@@ -274,12 +365,6 @@ ${pg("2-C-1")}</div>
 <div class="page tie-page t2 nu tie-p2">${cab2("ANEXO 2-C","REQUERIMENTO DE SERVIÇOS PARA REGULARIZAÇÃO DE EMBARCAÇÕES - REQUERIMENTO TIE")}<div class="continuacao">CONTINUAÇÃO</div>
 <p>${P(11)} &nbsp; ${P(12)}</p><p>${P(13)} &nbsp; ${P(14)}</p><p>${P(15)}</p><p>${P(16)}</p><p>${P(17)} &nbsp; ${P(18)}</p><p>${P(19)}</p><p>${P(20)}</p>${lin(f("OUTROS SERVIÇOS - ESPECIFICAR",V("tOut"),"ln"))}${lin(f("OBSERVAÇÕES",V("tObs"),"ln"))}
 <div class="assinaturas"><div class="r" style="margin-top:12mm"><span style="flex:1">Local e Data</span><span style="flex:1;text-align:center;font-weight:700">Assinatura e CPF/CNPJ do Requerente</span></div><div class="r" style="margin-top:16mm;align-items:flex-end"><span style="flex:1;border-bottom:1px solid #000;padding:0 6px">${data()}</span><span style="width:14mm"></span><span style="flex:1;border-bottom:1px solid #000">&nbsp;</span></div></div>${pg("2-C-2")}</div>`}], 
-["cha","Requerimento CHA (Anexo 5-H)",()=>{const s=sel("cha");return`<div class="page sm m11 nu">${cab2("ANEXO 5-H","REQUERIMENTO")}<p>Ao: Sr. CAPITÃO DOS PORTOS (DELEGADO) OU (AGENTE)</p>${eu()}${lin(f("CPF",V("cpf")),f("IDENTIDADE Nº",V("ident")),f("ORG EXP",V("orgao")))}${lin(f("RESIDENTE",V("rua")))}<div class="c" style="font-size:8pt">(rua, avenida, etc)</div>${end()}${lin(f("TEL",V("tel")),f("CELULAR",V("cel")))}${lin(f("EMAIL",V("email")))}
-<p>Venho requerer a V. Sa. a realização do seguinte serviço:</p>${CHS.map((t,i)=>o(s==i,t)+(i==9?CRN.map((u,j)=>`<div class="o" style="margin-left:8mm">${ck(s==9&&sel("cRen")==j)} ${u}</div>`).join(""):"")).join("")}
-${lin(f("DESCRIÇÃO DO PEDIDO:",V("cDesc"),"ln"))}<p>Observações:<br>1) O requerente deverá marcar apenas uma opção por requerimento. Caso deseje requerer outro serviço, o interessado deverá apresentar novo requerimento; e<br>2) Deverá ser apensada ao presente requerimento toda a documentação pertinente e exigida nas Normas na NORMAM-211/DPC, para os serviços solicitados.</p>
-<div class="sg" style="margin-top:44px"><div class="t" style="flex:1;font-weight:700">${data()}</div><div style="flex:1">CPF</div><div style="flex:1.2">ASSINATURA DO REQUERENTE</div></div></div>`}],
-["res","Declaração de residência (Anexo 2-I)",()=>`<div class="page m11 nu">${cab2("ANEXO 2-I","DECLARAÇÃO DE RESIDÊNCIA")}${SR2}${eu()}${lin(f("CPF",V("cpf")),f("NACIONALIDADE",V("nac")),f("NATURALIDADE",V("nat")))}${lin(tels())}${lin(f("EMAIL",V("email")))}
-<p class="pp" style="margin-top:14px">Na falta de documentos para comprovação de residência, em conformidade com o disposto na Lei nº 7.115, de 29 de agosto de 1983, DECLARO para os devidos fins, sob as penas da Lei, ser residente e domiciliado no endereço</p>${lin(f("",V("rua")))}${end()}<br>${CIENTE}${ART}<p style="margin:48px 36mm 0 0;text-align:right">${data()}</p>${sigR("ASSINATURA DO REQUERENTE")}</div>`],
 ["ptie","Perda de documento (Anexo 2-J)",()=>`<div class="page m11 nu">${cab2("ANEXO 2-J","DECLARAÇÃO DE PERDA/EXTRAVIO DE DOCUMENTO")}${SR2}${eu()}${lin(f("IDENTIDADE Nº",V("ident")),f("EXPEDIDA EM",DT("dataEm"),"n"),f("CPF",V("cpf")))}${lin(f("NACIONALIDADE",V("nac")),f("NATURALIDADE",V("nat")))}${lin(f("TEL (DDD E Nº)",V("tel")),f("CELULAR",V("cel")))}${lin(f("EMAIL",V("email")))}
 <p class="pp" style="margin-top:14px">DECLARO para os devidos fins, sob as penas da Lei, a perda / extravio do documento abaixo assinado:</p>${PTI.map((t,i)=>`<div class="o">${pr(sel("pTie")==i)} ${t}</div>`).join("")}<p style="margin-top:12px">EMBARCAÇÃO</p>${lin(f("Nome:",V("nomeE"),"ln"),f("Nº de Inscrição",V("insc"),"ln"))}<br>${CIENTE2}${ART2}<p style="margin:48px 36mm 0 0;text-align:right">${data()}</p>${sigR("ASSINATURA DO REQUERENTE")}</div>`],
 ["pcha","Perda da CHA (Anexo 5-D)",()=>{const s=sel("pCha");return`<div class="page m11 nu">${cab2("ANEXO 5-D","DECLARAÇÃO DE EXTRAVIO, FURTO, ROUBO OU DANO DA CHA")}${SR2}
@@ -318,7 +403,7 @@ const has2=(v,i)=>(","+(v||"")+",").includes(","+i+",");
 const SYS={"212":{n:"Moto aquática · NORMAM-212",S:S212},"211":{n:"Esporte e recreio · NORMAM-211",S:S211}};
 const PG=S211.F.slice(0,3).map(g=>[g[0],g[1].map(x=>x.slice())]);
 PG[0][1].forEach(x=>{if(x[0]=="email")x[2]=3});PG[0][1].push(["repr","Representante legal (se houver)",3]);
-const PK=new Set(PG.flatMap(g=>g[1].map(x=>x[0])));
+const PK=new Set(PG.flatMap(g=>g[1].map(x=>x[0])));PR.KEYS.forEach(k=>PK.add(k));const PRK=new Set(PR.KEYS);
 /* ---------- equipamentos vinculados ao proprietário ---------- */
 function ensureEquip(c,s){
  if(!c.equip)c.equip={};
@@ -579,13 +664,13 @@ function renderAtd(){const c=cur(),S=SYS[sys].S;
    <button type="button" class="p" data-x="addEquip">+ Adicionar equipamento</button>
    ${selected?`<button type="button" class="dgb" data-x="delEquip">Remover equipamento</button>`:""}
   </div><p class="equip-note">Os dados pessoais pertencem ao proprietário. Cada equipamento mantém seus próprios dados e documentos.</p></div>`;
-  const val={...S.DEF,...c.p,...activeData(c,sys)};
+  const val={...PR.DEF,...S.DEF,...c.p,...activeData(c,sys)};
   $("#atd").innerHTML=actions+t+`<div class="who"><b>${h(c.p.nome)}</b><span class="mut">CPF/CNPJ ${h(c.p.cpf||"—")} · ${h(c.p.tel||c.p.cel||"sem telefone")}</span><button data-x="edit">Editar cadastro</button></div></div>
   ${eqUI}
   <div class="tabs">${Object.keys(SYS).map(k=>`<button data-sys="${k}"${k==sys?' class="on"':""}>${SYS[k].n}</button>`).join("")}</div>
-  <div class="cols"><div class="sf">${formHTML(S.F.slice(3),k=>val[k])}</div><aside><h2>Documentos</h2><p>Marque os que o cliente precisa.</p>${sys==="211"?`<div class="d"><label><b>Anexo 2-C — formato</b><select id="tieLayout"><option value="2"${tieLayout==="2"?" selected":""}>Modelo tradicional — duas páginas</option><option value="1"${tieLayout==="1"?" selected":""}>Modelo compacto — uma página</option></select></label></div>`:""}${S.DOCS.map(([id,n])=>`<div class="d"><label><input type="checkbox" value="${id}">${h(n)}</label><button data-open="${id}">Abrir</button></div>`).join("")}<div class="rep-tools"><button type="button" data-x="repManage">Empresa e representantes legais</button><button type="button" data-x="repExport">Exportar backup da empresa</button><button type="button" data-x="repImport">Importar backup da empresa</button><button type="button" class="p" data-x="procuracao">Abrir procuração</button></div><button class="p full" data-x="gerar">Gerar selecionados</button></aside></div>`}
+  <div class="cols"><div class="sf">${formHTML([PR.F,...S.F.slice(3)],k=>val[k])}</div><aside><h2>Documentos</h2><p>Marque os que o cliente precisa.</p>${sys==="211"?`<div class="d"><label><b>Anexo 2-C — formato</b><select id="tieLayout"><option value="2"${tieLayout==="2"?" selected":""}>Modelo tradicional — duas páginas</option><option value="1"${tieLayout==="1"?" selected":""}>Modelo compacto — uma página</option></select></label></div>`:""}${S.DOCS.map(([id,n])=>`<div class="d"><label><input type="checkbox" value="${id}">${h(n)}</label><button data-open="${id}">Abrir</button></div>`).join("")}<div class="rep-tools"><button type="button" data-x="repManage">Empresa e representantes legais</button><button type="button" data-x="repExport">Exportar backup da empresa</button><button type="button" data-x="repImport">Importar backup da empresa</button><button type="button" class="p" data-x="procuracao">Abrir procuração</button></div><button class="p full" data-x="gerar">Gerar selecionados</button></aside></div>`}
 $("#atd").addEventListener("change",e=>{if(e.target.id=="pick"){flushSave();cid=e.target.value||null;renderAtd();return}if(e.target.id=="equipPick"){flushSave();equipSel[sys]=e.target.value||null;renderAtd();return}if(e.target.id=="tieLayout"){tieLayout=e.target.value||"2"}});
-$("#atd").addEventListener("input",e=>{if(!e.target.closest(".sf"))return;const c=cur(),p=kv(e.target);if(!c||!p)return;const q=activeEq(c,sys);if(q)(q.data=q.data||{})[p[0]]=p[1];else(c.s[sys]=c.s[sys]||{})[p[0]]=p[1];c.atualizado=now();clearTimeout(tm);tm=setTimeout(save,250)});
+$("#atd").addEventListener("input",e=>{if(!e.target.closest(".sf"))return;const c=cur(),p=kv(e.target);if(!c||!p)return;const q=activeEq(c,sys);if(PRK.has(p[0]))c.p[p[0]]=p[1];else if(q)(q.data=q.data||{})[p[0]]=p[1];else(c.s[sys]=c.s[sys]||{})[p[0]]=p[1];c.atualizado=now();clearTimeout(tm);tm=setTimeout(save,250)});
 $("#atd").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.sys){flushSave();sys=b.dataset.sys;renderAtd()}
  if(b.dataset.x=="clientes"){if(flushSave()){go("cli");toast("Atendimento salvo. Retornando à área de clientes.")}return}
  if(b.dataset.x=="ajuda"){mostrarModoUso();return}
@@ -595,6 +680,7 @@ $("#atd").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
  if(b.dataset.x=="gerar")mostra($$("#atd aside input:checked").map(i=>i.value))});
 function mostra(sel){const c=cur();if(!c)return;if(!sel.length){alert("Marque ao menos um documento.");return}clearTimeout(tm);save();const S=SYS[sys].S;S.setD({...S.DEF,...c.p,...activeData(c,sys)});
  $("#sheet").innerHTML=S.DOCS.filter(d=>sel.includes(d[0])).map(d=>d[2]()).join("");$("#app").style.display="none";document.querySelector("header").style.display="none";$("#view").style.display="block";scrollTo(0,0)}
+$("#sheet").addEventListener("click",e=>{const k=e.target.closest(".pr-ck,.pr-pk");if(!k)return;const on=k.textContent.replace(/\s/g,"")!=="";if(k.classList.contains("pr-pk"))k.innerHTML=on?"&nbsp;&nbsp;":"X";else k.textContent=on?"":"X"});
 $("#volta").onclick=()=>{$("#view").style.display="none";$("#app").style.display="";document.querySelector("header").style.display=""};
 /* ---------- exportação CSV ---------- */
 const cols=()=>{const c=["id","criado_em","atualizado_em",...PK];Object.keys(SYS).forEach(s=>SYS[s].S.F.slice(3).forEach(g=>g[1].forEach(x=>c.push(SYS[s].S.pre+x[0]))));c.push("equip_212_json","equip_211_json");return c};
