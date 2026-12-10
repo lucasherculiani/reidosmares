@@ -10,7 +10,7 @@ const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.
 const ROTULOS = {
   nome: 'Nome completo', ident: 'Identidade nº', orgao: 'Órgão emissor', dataEm: 'Data de emissão', cpf: 'CPF/CNPJ',
   nasc: 'Data de nascimento', nac: 'Nacionalidade', nat: 'Naturalidade', rua: 'Rua / avenida', num: 'Nº', compl: 'Complemento',
-  bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', cep: 'CEP', chaNum: 'CHA nº', chaCat: 'Categoria da CHA', chaEm: 'CHA emitida em',
+  bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', cep: 'CEP', cnhNum: 'CNH nº de registro', cnhCat: 'Categoria da CNH', cnhVal: 'Validade da CNH', chaNum: 'CHA nº', chaCat: 'Categoria da CHA', chaEm: 'CHA emitida em',
   nf: 'Nota fiscal nº', dv: 'Data da venda', vend: 'Vendedor', cnpjV: 'CPF/CNPJ do vendedor', lv: 'Local da venda', valor: 'Valor da venda',
   casco: 'Nº do casco/chassi', serie: 'Nº de série do motor', marca: 'Motor/marca', m1: '1º motor: marca', p1: 'Potência', s1: 'Nº de série',
   pot: 'Potência (HP)', ano: 'Ano de construção', insc: 'Nº de inscrição', nomeE: 'Nome da embarcação', nomeM: 'Nome da moto aquática',
@@ -88,6 +88,15 @@ function extrairIdent(t) {
   const nat = aposRotulo(ls, /NATURALIDADE|LOCAL DE NASCIMENTO|LOCAL E DATA DE NASC/, s => /[A-Za-zÀ-ü]{3,}/.test(s));
   if (nat) { const m = U(nat).match(/([A-Z' ]{3,}?)\s*[-\/,]\s*([A-Z]{2})\b/); c.nat = m ? `${titulo(m[1].trim())}/${m[2]}` : titulo(U(nat).replace(/\d.*$/, '').trim()); }
   if (/BRASILEIR/.test(u)) c.nac = 'BRASILEIRO(A)';
+  // dados da própria CNH (registro, categoria e validade)
+  if (/HABILITACAO|PERMISSAO PARA DIRIGIR|DETRAN/.test(u)) {
+    const reg = aposRotulo(ls, /N[º°O]?\.?\s*REGISTRO|REGISTRO\b/, s => /\d{9,11}/.test(s));
+    const mr = (reg || '').match(/\b\d{9,11}\b/) || u.match(/\b0\d{10}\b/);
+    if (mr) c.cnhNum = mr[0];
+    const cat = aposRotulo(ls, /CAT\.?\s*HAB|CATEGORIA/, s => /\b(ACC|AB|AC|AD|AE|A|B|C|D|E)\b/.test(U(s)));
+    const mc = U(cat || '').match(/\b(ACC|AB|AC|AD|AE|A|B|C|D|E)\b/); if (mc) c.cnhCat = mc[1];
+    const val = dataPerto(t, /VALIDADE/); if (val) c.cnhVal = iso(val);
+  }
   return c;
 }
 
