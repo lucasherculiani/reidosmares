@@ -6,6 +6,8 @@
 const PR=(()=>{
 const SERV=["1 - CONCESSÃO DE CHA POR CORRESPONDÊNCIA/ EQUIVALÊNCIA PROFISSIONAL","2 – EMISSÃO/RENOVAÇÃO","3 - RENOVAÇÃO DE CHA DE ARA, MSA OU CPA COM AGREGAÇÃO DA CATEGORIA DE MTA) (SERÁ COBRADO APENAS UMA TAXA DE GRU RELATIVO AO SERVIÇO DE RENOVAÇÃO)","4 – EMISSÃO DE CERTIFICADO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","5 - RENOVAÇÃO DO CERTIFICADO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","6 - CANCELAMENTO DE CADASTRAMENTO DE MARINAS, CLUBES E ENTIDADES DESPORTIVAS NÁUTICAS","7 - CREDENCIAMENTO DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA ARA","8 - CREDENCIAMENTO DE ÓRGÃO DO ESCOTEIRO DO MAR","9 - CREDENCIAMENTO DE ESTABELECIMENTOS NÁUTICOS PARA CURSO NA CATEGORIA DE VELEIRO","10 - RENOVAÇÃO DO CREDENCIAMENTO: (ASSINALAR A OPÇÃO ABAIXO)","11 - DESCREDENCIAMENTO VOLUNTÁRIO DE ETN-A/PF, ETN-VLA E ÓRGÃO DO ESCOTEIRO DO MAR","12 - PEDIDO DE REVISÃO DE PROVA DE CAPITÃO-AMADOR"];
 const REN=["A) DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA ARA","B) DE ÓRGÃO DO ESCOTEIRO DO MAR","C) DE ESTABELECIMENTOS NÁUTICOS PARA CURSO NA CATEGORIA DE VELEIRO"];
+const MTA=["1 - EMISSÃO/RENOVAÇÃO/2a VIA DE CHA NA CATEGORIA DE MTA","2 - EMISSÃO DE CHA-MTA-E (HABILITAÇÃO TEMPORÁRIA PARA ALUGUEL DE MA)","3 - RENOVAÇÃO COM AGREGAÇÃO DE CATEGORIA (MTA) NA CHA","4 - CREDENCIAMENTO DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA MTA","5 - CREDENCIAMENTO DE ESTABELECIMENTO DE ALUGUEL DE MOTO AQUÁTICA","6 - RENOVAÇÃO DO CREDENCIAMENTO DE ESTABELECIMENTO DE TREINAMENTO NÁUTICO / PESSOA FÍSICA PARA EMISSÃO DE ATESTADOS DE TREINAMENTO PARA MTA","7 – RENOVAÇÃO DE CREDENCIAMENTO DE ESTABELECIMENTO DE ALUGUEL DE MOTO AQUÁTICA","8 - DESCREDENCIAMENTO VOLUNTÁRIO DE ETN-M/PF","9 - DESCREDENCIAMENTO VOLUNTÁRIO DE EAMA"];
+const ALT=["NÃO HOUVE ALTERAÇÃO NOS DADOS APRESENTADOS NO CREDENCIAMENTO ANTERIOR","HOUVE ALTERAÇÃO NOS DADOS APRESENTADOS NO CREDENCIAMENTO ANTERIOR. A DOCUMENTAÇÃO EXIGIDA NO CREDENCIAMENTO INICIAL DEVERÁ SER APRESENTADA PARA A EFETIVA RENOVAÇÃO."];
 const CAT=["Motonauta","Arrais Amador","Mestre Amador","Capitão Amador","Arrais Amador e Motonauta","Mestre Amador e Motonauta","Capitão Amador e Motonauta"];
 const FS=["PROVA","RENOVAÇÃO","2º VIA DA HABILITAÇÃO DE AMADOR","CONCESSÃO","INCLUSÃO DE CATEGORIA"];
 const FSD=["PROVA DE","RENOVAÇÃO DE","2ª VIA DA CHA DE","CONCESSÃO DE","INCLUSÃO DA CATEGORIA"];
@@ -14,7 +16,9 @@ const F=["Ficha de inscrição e requerimento (modelos do Paraná)",[
  ["prFicha","Ficha: serviço a ser prestado",6,"chk",FS],
  ["prReq","Requerimento 5-H: serviços (pode marcar mais de um)",6,"chk",SERV],
  ["prRen","Requerimento 5-H, item 10: renovação de",6,"chk",REN],
- ["prDesc","Requerimento 5-H: descrição do pedido (em branco = montada pela categoria e serviço da ficha, ex.: PROVA DE ARRAIS AMADOR E MOTONAUTA)",6]]];
+ ["prMta","Requerimento do motonauta 3-A (só motonauta): serviço",6,"chk",MTA],
+ ["prMtaCond","3-A, item 3: declara que conduz ou já conduziu moto aquática?",3,"sel",["Sim","Não"]],["prMtaAlt","3-A, itens 6 e 7: dados do credenciamento",3,"sel",["Não houve alteração","Houve alteração"]],
+ ["prDesc","Descrição do pedido nos requerimentos (em branco = montada pela categoria e serviço da ficha, ex.: PROVA DE ARRAIS AMADOR E MOTONAUTA)",6]]];
 const KEYS=F[1].map(x=>x[0]);
 const DEF={prEscola:"REI DOS MARES"};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -91,6 +95,25 @@ return{F,KEYS,DEF,docs:get=>{
 <p style="margin-top:6mm"><b>${cidUf(d," - ")}, ${dataBr(d)}</b></p>
 <div class="pr-ass2"><div><b>${E(d,"cpf")||"&nbsp;"}</b><span>CPF</span></div><div><b>&nbsp;</b><span class="pr-top">assinatura do requerente</span></div></div>
 <div class="pg">- 5-H-1 -</div></div>`};
+ const mta=()=>{const d=D(),o=(on,t,c="")=>`<div class="pr-o ${c}">${box(on)}<span>${t}</span></div>`,alt=d.prMtaAlt===""||d.prMtaAlt==null?-1:+d.prMtaAlt;return`<div class="page pr pr-req5h">
+<div class="pr-nm"><b>NORMAM-212/DPC</b></div><div class="pr-c"><b>ANEXO 3-A</b></div>
+<p class="pr-in">Ao: Sr. Capitão dos Portos, Delegado ou Agente</p>
+<div class="pr-c"><b>REQUERIMENTO</b></div>
+<div class="pr-in pr-cad"><div>Eu ${b(U(d,"nome"))}</div>
+<div>CPF : ${b(E(d,"cpf"))} &nbsp;Identidade nº ${b(U(d,"ident"))} &nbsp; Órgão &nbsp;expedidor ${b(U(d,"orgao"))}</div>
+<div>Residente: ${b(ender(d))} &nbsp;Bairro: ${b(U(d,"bairro"))}</div>
+<div>Cidade: ${b(U(d,"cidade"))} UF ${b(U(d,"uf"))} &nbsp; &nbsp; &nbsp; CEP ${b(E(d,"cep"))}</div>
+<div>${d.tel?`Telefone: ${b(E(d,"tel"))} &nbsp; `:""}Celular: ${b(E(d,"cel"))}</div>
+<div>email: <b class="pr-mail">${E(d,"email")}</b></div></div>
+<p style="margin-top:5mm">Venho requerer a V. Sª &nbsp;a realização do seguinte serviço:</p>
+<div class="pr-lista">${MTA.map((t,i)=>o(has(d.prMta,i),t)+(i==2?o(has(d.prMta,2)&&d.prMtaCond==="0","Declaro que conduzo ou já conduzi Moto Aquática","pr-sub"):"")+(i==5||i==6?ALT.map((u,j)=>o(has(d.prMta,i)&&alt==j,u,"pr-sub")).join(""):"")).join("")}</div>
+<p class="pr-desc">DESCRIÇÃO DO PEDIDO: &nbsp;<b class="pr-ed" contenteditable="true" spellcheck="false" title="Clique para escrever">${desc(d)}</b><span class="pr-ln pr-fill"></span></p>
+<p style="margin:3mm 0 0">Observações:</p>
+<p style="margin:0;text-align:justify">1) O requerente deverá marcar apenas uma opção por requerimento. Caso deseje requerer outro serviço, o interessado deverá apresentar novo requerimento; e</p>
+<p style="margin:0;text-align:justify">2) Deverá ser apensada ao presente requerimento toda a documentação pertinente e exigida nas Normas da Autoridade Marítima (NORMAM-212/DPC), para os serviços solicitados.</p>
+<p style="margin-top:6mm"><b>${cidUf(d," - ")}, ${dataBr(d)}</b></p>
+<div class="pr-ass2"><div><b>${E(d,"cpf")||"&nbsp;"}</b><span>CPF</span></div><div><b>&nbsp;</b><span class="pr-top">assinatura do requerente</span></div></div>
+<div class="pg">- 3-A-1 -</div></div>`};
  const res=()=>{const d=D(),endc=[ender(d),U(d,"bairro"),cidUf(d," - ")].filter(Boolean).join(" – ")+(d.cep?" &nbsp;CEP: "+E(d,"cep"):"");return`<div class="page pr pr-res2i">
 <div class="pr-nm"><b>NORMAM-211/DPC</b></div>
 <div class="pr-c" style="margin-top:7mm"><b>ANEXO 2-I</b></div><div class="pr-c"><b>DECLARAÇÃO DE RESIDÊNCIA</b></div>
@@ -102,7 +125,7 @@ return{F,KEYS,DEF,docs:get=>{
 <p style="text-align:right;margin-top:6mm">(Cidade), <b>${cidUf(d," ")} ${dataBr(d)}.</b></p>
 <div class="pr-assin pr-assin-d" style="margin-top:20mm"><span>Assinatura do Requerente</span></div>
 <div class="pg">- 2-I-1 -</div></div>`};
- return[["prFicha","Ficha de inscrição de amador (Capitania do Paraná)",ficha],["prReq","Requerimento (Anexo 5-H)",req],["prRes","Declaração de residência (Anexo 2-I)",res]];
+ return[["prFicha","Ficha de inscrição de amador (Capitania do Paraná)",ficha],["prReq","Requerimento de amador (Anexo 5-H · NORMAM-211)",req],["prMtaDoc","Requerimento só de motonauta (Anexo 3-A · NORMAM-212)",mta],["prRes","Declaração de residência (Anexo 2-I)",res]];
 }}})();
 
 const S212=(()=>{let D={};
