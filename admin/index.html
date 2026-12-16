@@ -210,7 +210,7 @@ function geral() {
     ${(() => { const l = calcularVencimentos(clientesRaw).map(v => ({ ...v, chave: v.chave.replace(/[^\w-]/g, '_') })); return l.length ? htmlVencimentos(l, avisosVenc, { limite: 6 }) : ''; })()}
     <div class="dois">
       <div class="bloco"><h3>Contas gratuitas recentes</h3><p class="mini">Bons contatos para oferecer o Premium.</p>
-        ${gratis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${gratis.map(u => `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${dataBR(u.criadoEm)}</span></td>
+        ${gratis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${gratis.map(u => `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${dataHoraBR(u.criadoEm)}</span></td>
           <td>${zapAluno(u.telefone) ? `<a class="btn btn-zap btn-pequeno" target="_blank" href="${zapAluno(u.telefone)}?text=${encodeURIComponent(`Olá, ${(u.nome || '').split(' ')[0]}! Aqui é da Escola Náutica Rei dos Mares. Vi que você criou sua conta nos simulados. Posso te mostrar o acesso Premium?`)}">WhatsApp</a>` : ''}</td>
           <td><button class="btn btn-ouro btn-pequeno" data-premium="${u.uid}">Liberar</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mini">Nenhuma conta gratuita.</p>'}
       </div>
@@ -251,7 +251,7 @@ function alunos() {
       const m = rs.length ? Math.round(rs.reduce((s, r) => s + r.acertos / r.total, 0) / rs.length * 100) : null;
       return `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${esc(u.email)}</span></td>
         <td>${zapAluno(u.telefone) ? `<a href="${zapAluno(u.telefone)}" target="_blank">${esc(u.telefone)}</a>` : esc(u.telefone || '-')}</td>
-        <td>${dataBR(u.criadoEm)}</td><td>${statusPremium(u)}</td><td>${rs.length}</td><td>${m === null ? '-' : m + '%'}</td>
+        <td>${dataHoraBR(u.criadoEm)}</td><td>${statusPremium(u)}</td><td>${rs.length}</td><td>${m === null ? '-' : m + '%'}</td>
         <td><div class="acoes-td"><a class="btn btn-azul" href="${linkDoc(u)}">Documentos</a><button class="btn btn-ouro" data-premium="${u.uid}">Premium</button><button class="btn btn-contorno" data-hist="${u.uid}">Histórico</button>
         <button class="btn btn-contorno" data-editar="${u.uid}">Editar</button><button class="btn btn-perigo" data-excluir="${u.uid}">Excluir</button></div></td></tr>`;
     }).join('')}
@@ -266,7 +266,7 @@ function alunos() {
   b.oninput = () => { buscaAlunos = b.value; alunos(); const n = document.getElementById('bA'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   document.getElementById('novoAluno').onclick = modalNovoAluno;
   document.getElementById('csvA').onclick = () => baixarCSV('alunos-rei-dos-mares.csv', [['Nome', 'E-mail', 'WhatsApp', 'Cadastro', 'Premium', 'Premium até', 'Simulados feitos'],
-    ...usuarios.map(u => [u.nome, u.email, u.telefone, dataBR(u.criadoEm), premiumAtivo(u) ? 'Sim' : 'Não', u.premiumAte ? dataBR(u.premiumAte) : (u.premium ? 'Sem vencimento' : ''), resultados.filter(r => r.uid === u.uid).length])]);
+    ...usuarios.map(u => [u.nome, u.email, u.telefone, dataHoraBR(u.criadoEm), premiumAtivo(u) ? 'Sim' : 'Não', u.premiumAte ? dataBR(u.premiumAte) : (u.premium ? 'Sem vencimento' : ''), resultados.filter(r => r.uid === u.uid).length])]);
   ligarBotoes(c);
 }
 
