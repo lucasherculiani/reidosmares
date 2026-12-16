@@ -132,10 +132,9 @@ const SN=["Sim","Não"];
 // [chave, rótulo, colunas, tipo, opções]
 const F=[
 ["Proprietário / requerente",[["nome","Nome completo",6],["ident","Identidade nº",2],["orgao","Órgão emissor",2],["dataEm","Data de emissão",2,"date"],["cpf","CPF/CNPJ",2],["nac","Nacionalidade",2],["nat","Naturalidade",2],["tel","Telefone",3],["cel","Celular",3],["email","E-mail",3],["repr","Representante legal (se houver)",3]]],
-["CNH (se houver)",[["cnhNum","CNH nº de registro",2],["cnhCat","Categoria da CNH",2],["cnhVal","Validade da CNH",2,"date"]]],
 ["Endereço",[["rua","Rua / avenida",4],["num","Nº",1],["compl","Complemento",1],["bairro","Bairro",2],["cidade","Cidade",2],["uf","UF",1],["cep","CEP",1]]],
-["CHA (se houver)",[["chaNum","CHA nº",3],["chaEm","CHA emitida em",3,"date"]]],
-["Moto aquática e motor",[["nomeM","Nome da moto aquática",2],["insc","Nº de inscrição",2],["ano","Ano de construção",2],["comp","Comprimento (m)",2],["casco","Nº casco/chassi",2],["lot","Lotação",2],["marca","Motor/marca",2],["pot","Potência (HP)",2],["serie","Nº de série do motor",2]]],
+["CHA e CNH (se houver)",[["chaNum","CHA nº",2],["chaEm","CHA emitida em",2,"date"],["chaVal","CHA válida até",2,"date"],["cnhNum","CNH nº de registro",2],["cnhCat","Categoria da CNH",2],["cnhVal","Validade da CNH",2,"date"]]],
+["Moto aquática e motor",[["nomeM","Nome da moto aquática",2],["insc","Nº de inscrição",2],["ano","Ano de construção",2],["comp","Comprimento (m)",2],["casco","Nº casco/chassi",2],["lot","Lotação",2],["marca","Motor/marca",2],["pot","Potência (HP)",2],["serie","Nº de série do motor",2],["tieVal","TIE válido até",2,"date"],["apol","Seguro obrigatório: apólice nº",2],["apolV","Seguro obrigatório: validade",2,"date"]]],
 ["Venda",[["nf","Nota fiscal nº",2],["dv","Data da venda",2,"date"],["lv","Local da venda",2],["vend","Vendedor",4],["cnpjV","CPF/CNPJ do vendedor",2]]],
 ["Atendimento",[["del","Capitania, Delegacia ou Agência (cidade)",3],["loc","Local da assinatura (cidade, UF)",3],["dd","Data do documento (opcional)",3,"date"]]],
 ["Autorização de transferência (Anexo 2-D): co-proprietário, comprador e valor",[["coNome","Co-proprietário: nome",3],["coCpf","CPF/CNPJ",1],["coTel","Telefone",2],["coEmail","E-mail",6],["cNome","Comprador: nome",4],["cCpf","CPF/CNPJ",2],["cTel","Telefone",2],["cEmail","E-mail",4],["cRua","Rua",3],["cNum","Número",1],["cCompl","Complemento",2],["cBairro","Bairro",2],["cCidade","Cidade",2],["cCep","CEP",2],["valor","Valor da venda",3]]],
@@ -276,10 +275,9 @@ const SN=["Sim","Não"],PROC=["a) Inclusão","b) Alteração","c) Desativação"
 const has=(k,i)=>(","+(D[k]||"")+",").includes(","+i+",");
 const F=[
 ["Proprietário / requerente",[["nome","Nome completo",4],["nasc","Data de nascimento",2,"date"],["sexo","Sexo",2,"sel",["Masculino","Feminino"]],["ident","Identidade nº",2],["orgao","Órgão emissor",2],["dataEm","Data de emissão",2,"date"],["cpf","CPF/CNPJ",2],["nac","Nacionalidade",2],["nat","Naturalidade (cidade - UF)",2],["tel","Telefone",2],["cel","Celular",2],["email","E-mail",6]]],
-["CNH (se houver)",[["cnhNum","CNH nº de registro",2],["cnhCat","Categoria da CNH",2],["cnhVal","Validade da CNH",2,"date"]]],
 ["Endereço",[["rua","Rua / avenida",4],["num","Nº",1],["compl","Complemento",1],["bairro","Bairro",2],["cidade","Cidade",2],["uf","UF",1],["cep","CEP",1]]],
-["CHA (se houver)",[["chaNum","CHA nº",2],["chaCat","Categoria",2],["chaEm","Emitida em",2,"date"]]],
-["Embarcação",[["nomeE","Nome da embarcação",4],["insc","Nº de inscrição",2],["tipo","Tipo (bote, lancha...)",2],["ativ","Atividade",2],["classif","Navegação (classificação)",2],["comp","Comprimento (m)",2],["boca","Boca (m)",2],["pontal","Pontal (m)",2],["trip","Tripulantes",2],["pass","Passageiros",2],["ano","Ano de construção",2],["casco","Nº do casco",2],["matCasco","Material do casco",2],["cor","Cor predominante",2],["contorno","Contorno",2],["ab","Arqueação bruta",2],["al","Arqueação líquida",2],["comb","Combustível",2]]],
+["CHA e CNH (se houver)",[["chaNum","CHA nº",2],["chaCat","Categoria da CHA",2],["chaEm","CHA emitida em",2,"date"],["chaVal","CHA válida até",2,"date"],["cnhNum","CNH nº de registro",2],["cnhCat","Categoria da CNH",1],["cnhVal","Validade da CNH",1,"date"]]],
+["Embarcação",[["nomeE","Nome da embarcação",4],["insc","Nº de inscrição",2],["tieVal","TIE válido até",2,"date"],["tipo","Tipo (bote, lancha...)",2],["ativ","Atividade",2],["classif","Navegação (classificação)",2],["comp","Comprimento (m)",2],["boca","Boca (m)",2],["pontal","Pontal (m)",2],["trip","Tripulantes",2],["pass","Passageiros",2],["ano","Ano de construção",2],["casco","Nº do casco",2],["matCasco","Material do casco",2],["cor","Cor predominante",2],["contorno","Contorno",2],["ab","Arqueação bruta",2],["al","Arqueação líquida",2],["comb","Combustível",2]]],
 ["Motorização",[["m1","1º motor: marca",2],["p1","Potência",2],["s1","Nº de série",2],["m2","2º motor: marca",2],["p2","Potência",2],["s2","Nº de série",2],["m3","3º motor: marca",2],["p3","Potência",2],["s3","Nº de série",2]]],
 ["Venda",[["nf","Nota fiscal nº",2],["dv","Data da venda",2,"date"],["lv","Local da venda",2],["vend","Vendedor",4],["cnpjV","CPF/CNPJ do vendedor",2]]],
 ["Atendimento",[["del","Delegacia / Capitania / Agência (cidade)",3],["loc","Local da assinatura (cidade, UF)",3],["dd","Data do documento (opcional)",3,"date"],["areaNav","Área de Navegação",3,"sel",["Interior","Costeira","Oceânica"]]]],
@@ -422,6 +420,8 @@ const PG=S211.F.slice(0,3).map(g=>[g[0],g[1].map(x=>x.slice())]);
 PG[0][1].forEach(x=>{if(x[0]=="email")x[2]=3});PG[0][1].push(["repr","Representante legal (se houver)",3]);
 const PK=new Set(PG.flatMap(g=>g[1].map(x=>x[0])));PR.KEYS.forEach(k=>PK.add(k));const PRK=new Set(PR.KEYS);
 /* ---------- equipamentos vinculados ao proprietário ---------- */
+const PESSOA_MOVER=["chaNum","chaCat","chaEm","chaVal","cnhNum","cnhCat","cnhVal"];
+function corrigirPessoa(c){let mudou=false;[c.s&&c.s["212"],c.s&&c.s["211"],...["212","211"].flatMap(s=>(c.equip&&Array.isArray(c.equip[s])?c.equip[s]:[]).map(e=>e.data))].forEach(d=>{if(!d)return;PESSOA_MOVER.forEach(k=>{if(d[k]!=null&&String(d[k]).trim()!==""){if(!c.p[k])c.p[k]=d[k];delete d[k];mudou=true}})});return mudou}
 function ensureEquip(c,s){
  if(!c.equip)c.equip={};
  if(Array.isArray(c.equip[s]))return false;
@@ -472,7 +472,7 @@ let equipSel={"212":null,"211":null};
 const cur=()=>DB.clients.find(c=>c.id==cid);
 const cmp=(a,b)=>norm(a.p.nome).localeCompare(norm(b.p.nome),"pt");
 /* ---------- armazenamento ---------- */
-function load(){let r=null;try{r=SIDLS.getItem(DBK)}catch(e){}if(!r)return;try{const o=JSON.parse(r);if(o&&Array.isArray(o.clients))DB=o;else throw 0}catch(e){try{SIDLS.setItem(DBK+"_ilegivel_"+Date.now(),r)}catch(_){}alert("O banco de dados estava ilegível. Uma cópia foi preservada no navegador e o sistema iniciou vazio. Se tiver um backup CSV, use “Importar backup”.")}}
+function load(){let r=null;try{r=SIDLS.getItem(DBK)}catch(e){}if(!r)return;try{const o=JSON.parse(r);if(o&&Array.isArray(o.clients)){DB=o;let mud=false;DB.clients.forEach(c=>{if(c&&c.p&&corrigirPessoa(c))mud=true});if(mud)setTimeout(()=>{try{save()}catch(_){}},0)}else throw 0}catch(e){try{SIDLS.setItem(DBK+"_ilegivel_"+Date.now(),r)}catch(_){}alert("O banco de dados estava ilegível. Uma cópia foi preservada no navegador e o sistema iniciou vazio. Se tiver um backup CSV, use “Importar backup”.")}}
 function save(){try{SIDLS.setItem(DBK,JSON.stringify(DB));return true}catch(e){alert("Não foi possível gravar os dados (armazenamento cheio ou bloqueado). Exporte um backup agora.");return false}}
 function flushSave(){clearTimeout(tm);tm=0;return save()}
 function commit(nd){try{SIDLS.setItem(DBK,JSON.stringify(nd))}catch(e){return false}DB=nd;return true}

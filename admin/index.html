@@ -41,11 +41,13 @@ import {
   writeBatch, lerConfig, erroAuth, criarContaAluno, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
   updatePassword, reauthenticateWithCredential, EmailAuthProvider, emailDeUsuario, usuarioDeEmail, USUARIOS_PAINEL
 } from '/assets/js/firebase.js';
+import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from '/admin/documentos/vencimentos.js?v=1';
 
 const app = document.getElementById('app');
 if (!configurado) { app.innerHTML = '<div class="container"><div class="caixa-login"><h2>Painel da escola</h2><p>O Firebase ainda não foi configurado.</p></div></div>'; throw new Error('sem firebase'); }
 
-let eu = null, usuarios = [], resultados = [], catalogo = { categorias: [], itens: [] }, cfg = {}, admins = [], clientesDoc = [];
+let eu = null, usuarios = [], resultados = [], catalogo = { categorias: [], itens: [] }, cfg = {}, admins = [], clientesDoc = [], clientesRaw = [], avisosVenc = {};
+{ const st = document.createElement('style'); st.textContent = CSS_VENCIMENTOS; document.head.appendChild(st); }
 let aba = 'geral', buscaAlunos = '', buscaRes = '';
 
 // ---------- utilidades ----------
@@ -160,6 +162,8 @@ async function carregarTudo() {
   usuarios = usuarios.filter(u => !painel.has(u.uid) && !String(u.email || '').endsWith('@reidosmares.com.br'));
   try {
     const cs = await getDocs(collection(db, 'sidmar_clientes'));
+    clientesRaw = cs.docs.map(d => { try { return JSON.parse(d.data().json); } catch { return null; } }).filter(Boolean);
+    try { const av = await getDoc(doc(db, 'sidmar', 'avisos')); avisosVenc = av.exists() ? Object.fromEntries(Object.entries(av.data()).filter(([k, v]) => k !== 'atualizadoEm' && v)) : {}; } catch { avisosVenc = {}; }
     clientesDoc = cs.docs.map(d => { try { const c = JSON.parse(d.data().json); return { id: c.id, siteUid: c.siteUid || '', nome: c.p?.nome || '', cpf: c.p?.cpf || '', email: c.p?.email || '', telefone: c.p?.cel || c.p?.tel || '', criado: c.criado || '' }; } catch { return null; } }).filter(Boolean);
   } catch { clientesDoc = []; }
 }
@@ -203,6 +207,7 @@ function geral() {
       <div class="kpi"><b>${resultados.length}</b><span>simulados finalizados</span></div>
       <div class="kpi"><b>${media}%</b><span>média geral de acertos</span></div>
     </div>
+    ${(() => { const l = calcularVencimentos(clientesRaw).map(v => ({ ...v, chave: v.chave.replace(/[^\w-]/g, '_') })); return l.length ? htmlVencimentos(l, avisosVenc, { limite: 6 }) : ''; })()}
     <div class="dois">
       <div class="bloco"><h3>Contas gratuitas recentes</h3><p class="mini">Bons contatos para oferecer o Premium.</p>
         ${gratis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${gratis.map(u => `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${dataBR(u.criadoEm)}</span></td>
@@ -221,6 +226,12 @@ function geral() {
     </div>
     <div class="bloco"><h3>Últimos resultados</h3>${tabelaResultados(resultados.slice(0, 12))}</div>`;
   ligarBotoes(c);
+  c.querySelectorAll('[data-venc-avisado]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.vencAvisado; const hoje = new Date().toISOString().slice(0, 10);
+    if (avisosVenc[k]) delete avisosVenc[k]; else avisosVenc[k] = hoje;
+    geral();
+    try { await setDoc(doc(db, 'sidmar', 'avisos'), { [k]: avisosVenc[k] || null, atualizadoEm: serverTimestamp() }, { merge: true }); } catch (e) { toast('Erro ao salvar: ' + (e.code || e.message)); }
+  });
 }
 
 // ---------- alunos ----------

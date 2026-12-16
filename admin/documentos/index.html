@@ -142,7 +142,7 @@ async function carregar() {
 function iniciarSidmar() {
   return new Promise((ok, falha) => {
     const s = document.createElement('script');
-    s.src = '/admin/documentos/sidmar.js?v=6';
+    s.src = '/admin/documentos/sidmar.js?v=7';
     s.onload = ok; s.onerror = falha;
     document.body.appendChild(s);
   });
@@ -165,6 +165,7 @@ else onAuthStateChanged(auth, async u => {
     const { iniciarEncaixe } = await import('/admin/documentos/paginas.js?v=1');
     iniciarEncaixe();
     abrirClienteDoEndereco();
+    await iniciarVencimentos();
   } catch (e) {
     console.error(e);
     document.getElementById('rdm-carregando').innerHTML = 'Não foi possível carregar os cadastros (' + (e.code || e.message) + '). Recarregue a página.';
@@ -202,6 +203,37 @@ async function sincronizarAlunos() {
   });
   if (mudou) { mem.set(CHAVE_DB, JSON.stringify(banco)); pendentes.add(CHAVE_DB); agendar(); }
 }
+
+// ---------- avisos de vencimento (seguro, TIE, CHA) no topo da tela ----------
+let avisados = {}, vencMod = null, vencTimer = null;
+async function iniciarVencimentos() {
+  vencMod = await import('/admin/documentos/vencimentos.js?v=1');
+  const st = document.createElement('style'); st.textContent = vencMod.CSS_VENCIMENTOS + '#rdmVenc .venc-caixa{margin:12px 0 0}@media print{#rdmVenc{display:none!important}}'; document.head.appendChild(st);
+  const box = document.createElement('div'); box.id = 'rdmVenc';
+  document.getElementById('sidmar-app').prepend(box);
+  try { const a = await getDoc(doc(db, 'sidmar', 'avisos')); if (a.exists()) { avisados = { ...a.data() }; delete avisados.atualizadoEm; } } catch {}
+  box.addEventListener('click', async e => {
+    const ab = e.target.closest('[data-venc-abrir]');
+    if (ab) { e.preventDefault(); location.hash = 'cliente=' + encodeURIComponent(ab.dataset.vencAbrir); abrirClienteDoEndereco(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const bt = e.target.closest('[data-venc-avisado]'); if (!bt) return;
+    const k = bt.dataset.vencAvisado, campo = k.replace(/[^\w-]/g, '_');
+    const hoje = new Date().toISOString().slice(0, 10);
+    if (avisados[campo]) delete avisados[campo]; else avisados[campo] = hoje;
+    desenharVencimentos();
+    try { await setDoc(doc(db, 'sidmar', 'avisos'), { [campo]: avisados[campo] || null, atualizadoEm: serverTimestamp() }, { merge: true }); }
+    catch (er) { console.error(er); }
+  });
+  desenharVencimentos();
+}
+function desenharVencimentos() {
+  const box = document.getElementById('rdmVenc'); if (!box || !vencMod) return;
+  let clientes = []; try { clientes = JSON.parse(mem.get(CHAVE_DB) || '{}').clients || []; } catch {}
+  const lista = vencMod.calcularVencimentos(clientes).map(v => ({ ...v, chave: v.chave.replace(/[^\w-]/g, '_') }));
+  box.innerHTML = lista.length ? vencMod.htmlVencimentos(lista, Object.fromEntries(Object.entries(avisados).filter(([, v]) => v))) : '';
+}
+// redesenha quando o cadastro muda
+const _setItem = window.SIDLS.setItem.bind(window.SIDLS);
+window.SIDLS.setItem = (k, v) => { _setItem(k, v); if (k === CHAVE_DB) { clearTimeout(vencTimer); vencTimer = setTimeout(desenharVencimentos, 800); } };
 
 // /admin/documentos/#cliente=ID abre direto o atendimento desse cliente
 function abrirClienteDoEndereco() {
