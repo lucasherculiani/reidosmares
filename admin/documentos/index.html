@@ -142,7 +142,7 @@ async function carregar() {
 function iniciarSidmar() {
   return new Promise((ok, falha) => {
     const s = document.createElement('script');
-    s.src = '/admin/documentos/sidmar.js?v=7';
+    s.src = '/admin/documentos/sidmar.js?v=8';
     s.onload = ok; s.onerror = falha;
     document.body.appendChild(s);
   });
@@ -207,7 +207,7 @@ async function sincronizarAlunos() {
 // ---------- avisos de vencimento (seguro, TIE, CHA) no topo da tela ----------
 let avisados = {}, vencMod = null, vencTimer = null;
 async function iniciarVencimentos() {
-  vencMod = await import('/admin/documentos/vencimentos.js?v=1');
+  vencMod = await import('/admin/documentos/vencimentos.js?v=2');
   const st = document.createElement('style'); st.textContent = vencMod.CSS_VENCIMENTOS + '#rdmVenc .venc-caixa{margin:12px 0 0}@media print{#rdmVenc{display:none!important}}'; document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'rdmVenc';
   document.getElementById('sidmar-app').prepend(box);

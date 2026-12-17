@@ -44,6 +44,7 @@ export function calcularVencimentos(clientes, hoje = new Date()) {
         const nome = d[campo] ? `${padrao} ${d[campo]}` : padrao;
         add(c, 'Seguro obrigatório', nome, `${s}-${e.id}`, lerData(d.apolV));
         add(c, 'TIE (documento da embarcação)', nome, `${s}-${e.id}`, lerData(d.tieVal));
+        add(c, 'Pirotécnicos (sinalizadores)', nome, `${s}-${e.id}`, lerData(d.piroVal));
       });
     });
   });
@@ -56,7 +57,7 @@ const quando = v => v.dias < 0 ? `venceu há ${-v.dias} dia${v.dias === -1 ? '' 
 function mensagem(v) {
   const nome = (v.cliente || '').split(' ')[0];
   const alvo = v.equip ? ` da ${v.equip.charAt(0).toLowerCase()}${v.equip.slice(1)}` : '';
-  const doc = v.tipo.startsWith('Seguro') ? `o seguro obrigatório${alvo}` : v.tipo.startsWith('TIE') ? `o TIE${alvo}` : 'a sua CHA (habilitação náutica)';
+  const doc = v.tipo.startsWith('Seguro') ? `o seguro obrigatório${alvo}` : v.tipo.startsWith('TIE') ? `o TIE${alvo}` : v.tipo.startsWith('Pirot') ? `a validade dos pirotécnicos (sinalizadores)${alvo}` : 'a sua CHA (habilitação náutica)';
   return `Olá, ${nome}! Aqui é da Escola Náutica Rei dos Mares. Passando para avisar que ${doc} ${v.dias < 0 ? 'venceu em' : 'vence em'} ${v.dataBR}. Podemos cuidar da renovação para você. Quer que a gente providencie?`;
 }
 
@@ -74,10 +75,10 @@ export function htmlVencimentos(lista, avisados = {}, { linkCadastro = id => `/a
   return `<div class="venc-caixa">
     <div class="venc-topo"><b>⚠️ Vencimentos dos próximos ${DIAS_AVISO} dias</b>
       <span>${pend.length ? `${pend.length} para avisar` : 'Nenhum aviso pendente'}${feitos.length ? ` · ${feitos.length} já avisado${feitos.length === 1 ? '' : 's'}` : ''}</span></div>
-    ${mostrar.length ? `<ul class="venc-lista">${mostrar.map(v => linha(v, false)).join('')}</ul>` : '<p class="venc-vazio">Nenhum seguro, TIE ou CHA vencendo agora.</p>'}
+    ${mostrar.length ? `<ul class="venc-lista">${mostrar.map(v => linha(v, false)).join('')}</ul>` : '<p class="venc-vazio">Nenhum seguro, TIE, pirotécnico ou CHA vencendo agora.</p>'}
     ${limite && pend.length > limite ? `<p class="venc-mais">+ ${pend.length - limite} aviso(s). <a href="/admin/documentos/">Ver todos nos Documentos da Marinha</a></p>` : ''}
     ${!limite && feitos.length ? `<details class="venc-feitos"><summary>Ver os já avisados (${feitos.length})</summary><ul class="venc-lista">${feitos.map(v => linha(v, true)).join('')}</ul></details>` : ''}
-    <p class="venc-nota">Seguro obrigatório: validade da apólice · TIE: campo "TIE válido até" (5 anos) · CHA: "CHA válida até" ou emissão + 10 anos.</p>
+    <p class="venc-nota">Seguro obrigatório: validade da apólice · TIE: campo "TIE válido até" (5 anos) · Pirotécnicos: campo "Pirotécnicos válidos até" · CHA: "CHA válida até" ou emissão + 10 anos.</p>
   </div>`;
 }
 

@@ -41,7 +41,7 @@ import {
   writeBatch, lerConfig, erroAuth, criarContaAluno, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
   updatePassword, reauthenticateWithCredential, EmailAuthProvider, emailDeUsuario, usuarioDeEmail, USUARIOS_PAINEL
 } from '/assets/js/firebase.js';
-import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from '/admin/documentos/vencimentos.js?v=1';
+import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from '/admin/documentos/vencimentos.js?v=2';
 
 const app = document.getElementById('app');
 if (!configurado) { app.innerHTML = '<div class="container"><div class="caixa-login"><h2>Painel da escola</h2><p>O Firebase ainda não foi configurado.</p></div></div>'; throw new Error('sem firebase'); }
