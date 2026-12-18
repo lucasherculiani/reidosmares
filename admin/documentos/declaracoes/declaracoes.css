@@ -1,0 +1,39 @@
+/* ===== Folha A4 (medidas em pontos, iguais aos modelos em Word) ===== */
+:root{--c:Calibri,Carlito,'Liberation Sans',Arial,sans-serif;--t:'Times New Roman',Tinos,'Liberation Serif',Times,serif;--tah:Tahoma,Verdana,'DejaVu Sans',sans-serif}
+.folha{position:relative;width:595.3pt;height:841.9pt;background:#fff;color:#000;font:12pt/1.22 var(--c);overflow:hidden;box-sizing:border-box;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;outline:none}
+.folha b{font-weight:700}
+.folha .b{position:absolute;white-space:pre;line-height:1.22;transform-origin:0 50%}
+.folha .b.j{white-space:pre;text-align:justify;text-align-last:justify}
+.folha .b.fl{display:flex;align-items:baseline;white-space:pre}
+.folha .b.fl>*{flex:none}
+.folha .fill,.folha .ulf{flex:1 1 0!important;min-width:4pt;height:0;border-bottom:.6pt solid #000;position:relative;top:1.7pt;align-self:baseline}
+.folha .ul{display:inline-block;line-height:1;border-bottom:.6pt solid #000;vertical-align:baseline}
+.folha .ulb{text-decoration:underline;text-decoration-thickness:.6pt;text-underline-offset:1.6pt}
+.folha .hl{position:absolute;height:0;border-top:.6pt solid #000;display:block}
+.folha .vl{position:absolute;width:0;border-left:.6pt solid #000;display:block}
+.folha .bx{position:absolute;border:.6pt solid #000;display:block;box-sizing:border-box}
+.folha .bg{position:absolute;display:block}
+.folha .cel{position:absolute;box-sizing:border-box;overflow:hidden;line-height:1.2}
+.folha .ck{position:absolute;box-sizing:border-box;border:.9pt solid #000;border-radius:3.2pt;font:700 10pt/1 Arial,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.folha .px{cursor:pointer;font-weight:700}
+.folha.ficha .px{font-weight:700}
+
+/* valores puxados do cadastro: destaque só na tela */
+.destacar .folha .v{background:rgba(255,213,79,.45);border-radius:2px}
+.destacar .folha .v.vz{background:rgba(248,113,113,.28)}
+.folha [contenteditable]:focus{outline:none}
+
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  body>*:not(#rdm-app){display:none!important}
+  #rdm-app>*:not(.area){display:none!important}
+  .area>*:not(.previa){display:none!important}
+  .previa{padding:0!important;background:#fff!important;border:0!important;overflow:visible!important}
+  .previa .barra,.previa .vazio,.previa .rotulo{display:none!important}
+  .escala{transform:none!important;height:auto!important;width:auto!important}
+  .escala-box{height:auto!important;width:auto!important;overflow:visible!important}
+  .folha{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}
+  .folha:last-child{page-break-after:auto;break-after:auto}
+  .folha .v{background:none!important}
+}

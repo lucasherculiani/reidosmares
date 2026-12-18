@@ -35,6 +35,7 @@
   <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Documentos da Marinha</small></span></a>
   <div class="rdm-acoes">
     <span class="rdm-nuvem" id="rdmNuvem">Conectando…</span>
+    <a class="rdm-btn" href="/admin/documentos/declaracoes/" id="rdmDecl" style="background:#fff;color:#06123a;border-color:#fff">Declarações e fichas</a>
     <a class="rdm-btn" href="/admin/documentos/modelos/">Modelos em branco</a>
     <a class="rdm-btn" href="/admin/">← Painel</a>
   </div>
@@ -236,6 +237,9 @@ const _setItem = window.SIDLS.setItem.bind(window.SIDLS);
 window.SIDLS.setItem = (k, v) => { _setItem(k, v); if (k === CHAVE_DB) { clearTimeout(vencTimer); vencTimer = setTimeout(desenharVencimentos, 800); } };
 
 // /admin/documentos/#cliente=ID abre direto o atendimento desse cliente
+document.getElementById('rdmDecl').addEventListener('click', e => {
+  try { const atual = (() => { try { return document.getElementById('atd') && !document.getElementById('atd').hidden ? globalThis.eval('cid') : null; } catch { return null; } })(); const id = atual || (location.hash.match(/cliente=([^&]+)/) || [])[1]; if (id) e.currentTarget.href = '/admin/documentos/declaracoes/#cliente=' + encodeURIComponent(decodeURIComponent(id)); } catch {}
+});
 function abrirClienteDoEndereco() {
   const m = location.hash.match(/cliente=([^&]+)/); if (!m) return;
   const id = decodeURIComponent(m[1]).replace(/[^\w-]/g, '');

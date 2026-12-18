@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Declarações e fichas | Painel Rei dos Mares</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06123a">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/documentos/declaracoes/declaracoes.css?v=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef2f7;font-family:'Montserrat',system-ui,sans-serif;color:#0f172a}
+  .rdm-topo{background:#06123a;color:#fff;position:sticky;top:0;z-index:30}
+  .rdm-topo .in{max-width:1500px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .rdm-marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;line-height:1.05}
+  .rdm-marca img{width:44px;height:auto}
+  .rdm-marca small{display:block;font-weight:700;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:#8cc8ff}
+  .rdm-acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rdm-btn{font:inherit;font-weight:700;font-size:.82rem;border-radius:999px;padding:.5em 1em;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;text-decoration:none}
+  .rdm-btn:hover{background:rgba(255,255,255,.1)}
+  #rdm-carregando{max-width:640px;margin:60px auto;text-align:center;color:#334155}
+  .area{max-width:1500px;margin:0 auto;padding:16px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:980px){.area{grid-template-columns:1fr}}
+  .painel{display:flex;flex-direction:column;gap:12px;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;padding-bottom:6px}
+  @media(max-width:980px){.painel{position:static;max-height:none}}
+  .cx{background:#fff;border:1px solid #dbe3ee;border-radius:14px;padding:14px}
+  .cx h2{margin:0 0 10px;font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .cx h2 .n{background:#e0ecff;color:#0b3a8c;border-radius:999px;padding:2px 9px;font-size:.72rem}
+  .cx p.dica{margin:0 0 8px;font-size:.76rem;color:#64748b}
+  input[type=search],input[type=text],input[type=date],select,textarea{font:inherit;font-size:.85rem;width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:inherit}
+  textarea{resize:vertical;min-height:52px}
+  label.lb{display:block;font-size:.72rem;font-weight:700;color:#475569;margin:8px 0 4px}
+  .clientes{max-height:290px;overflow:auto;margin-top:8px;border:1px solid #e2e8f0;border-radius:10px}
+  .cli{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:.8rem}
+  .cli:last-child{border-bottom:0}
+  .cli:hover{background:#f8fafc}
+  .cli input{margin-top:2px;accent-color:#0b5bd3}
+  .cli b{display:block;font-weight:700}
+  .cli span{color:#64748b;font-size:.72rem}
+  .cli.on{background:#eef5ff}
+  .mods{display:flex;flex-direction:column;gap:6px}
+  .mod{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;font-size:.8rem}
+  .mod.on{border-color:#7fb0ff;background:#eef5ff}
+  .mod input{margin-top:2px;accent-color:#0b5bd3}
+  .mod b{display:block}
+  .mod span{color:#64748b;font-size:.7rem}
+  .linha2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .linha3{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+  .opt{border-top:1px dashed #e2e8f0;margin-top:10px;padding-top:6px}
+  .opt h3{font-size:.78rem;margin:4px 0;color:#0b3a8c}
+  .chks{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.74rem}
+  .chks label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .bts{display:flex;flex-wrap:wrap;gap:8px}
+  .bt{font:inherit;font-weight:700;font-size:.82rem;border-radius:999px;padding:.6em 1.1em;border:1.5px solid #0b5bd3;background:#fff;color:#0b5bd3;cursor:pointer}
+  .bt.p{background:#0b5bd3;color:#fff}
+  .bt.v{border-color:#0f766e;background:#0f766e;color:#fff}
+  .bt:disabled{opacity:.45;cursor:not-allowed}
+  .bt.mini{font-size:.72rem;padding:.35em .8em}
+  .previa{min-width:0;background:#cfd8e3;border-radius:14px;padding:14px;border:1px solid #c0ccda}
+  .previa .barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;position:sticky;top:70px;z-index:5;box-shadow:0 4px 14px rgba(2,6,23,.08)}
+  .previa .barra .inf{font-size:.76rem;color:#475569;flex:1 1 260px}
+  .previa .vazio{background:#fff;border-radius:12px;padding:40px 24px;text-align:center;color:#475569;font-size:.9rem}
+  .escala-box{overflow:hidden}
+  .escala{transform-origin:0 0;width:595.3pt}
+  .rotulo{font-size:.78rem;font-weight:800;color:#0f2a55;margin:18px 0 6px;display:flex;gap:8px;align-items:center}
+  .rotulo:first-child{margin-top:0}
+  .rotulo span{font-weight:600;color:#475569}
+  .escala .folha{box-shadow:0 4px 18px rgba(2,6,23,.18);margin-bottom:12px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:999px;font-size:.85rem;z-index:99;opacity:0;transition:.25s;pointer-events:none}
+  .toast.on{opacity:1}
+  .salvo{font-size:.72rem;color:#0f766e;font-weight:700}
+  details.esc summary{cursor:pointer;font-weight:800;font-size:.9rem}
+  .ins{border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .ins input{font-size:.78rem;padding:6px 8px}
+  .ins .full{grid-column:1/-1}
+  .prog{font-size:.8rem;color:#0b3a8c;font-weight:700}
+</style>
+</head>
+<body>
+<div class="rdm-topo"><div class="in">
+  <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Declarações, fichas e atestados</small></span></a>
+  <div class="rdm-acoes">
+    <a class="rdm-btn" href="/admin/documentos/">← Documentos da Marinha</a>
+    <a class="rdm-btn" href="/admin/">Painel</a>
+  </div>
+</div></div>
+<div id="rdm-carregando">Carregando os cadastros da escola…</div>
+
+<div id="rdm-app" hidden>
+<div class="area">
+  <aside class="painel">
+    <section class="cx">
+      <h2>1. Clientes <span class="n" id="nCli">0</span></h2>
+      <input type="search" id="busca" placeholder="Buscar por nome, CPF ou telefone">
+      <div class="bts" style="margin-top:8px"><button class="bt mini" id="limparCli" type="button">Desmarcar todos</button></div>
+      <div class="clientes" id="listaCli"></div>
+    </section>
+
+    <section class="cx">
+      <h2>2. Documentos <span class="n" id="nMod">0</span></h2>
+      <div class="mods" id="listaMod"></div>
+    </section>
+
+    <section class="cx" id="cxOpc">
+      <h2>3. Ajustes</h2>
+      <p class="dica">Em branco, cada documento usa o que está no cadastro do cliente.</p>
+      <div class="linha3">
+        <div><label class="lb" for="oLocal">Local</label><input type="text" id="oLocal"></div>
+        <div><label class="lb" for="oUf">UF</label><input type="text" id="oUf" maxlength="2"></div>
+      </div>
+      <label class="lb" for="oData">Data dos documentos</label><input type="date" id="oData">
+      <div id="opcMods"></div>
+    </section>
+
+    <section class="cx">
+      <details class="esc" id="escDet">
+        <summary>Dados da escola, responsável e instrutores</summary>
+        <p class="dica" style="margin-top:8px">Usados nos atestados. Ficam salvos para todos os administradores.</p>
+        <label class="lb">Estabelecimento (como aparece no atestado)</label><input type="text" id="eNome">
+        <div class="linha2"><div><label class="lb">CNPJ</label><input type="text" id="eCnpj"></div><div><label class="lb">Escola na ficha</label><input type="text" id="eFicha"></div></div>
+        <h3 style="font-size:.8rem;margin:12px 0 0">Responsável</h3>
+        <div class="ins">
+          <input class="full" id="rNome" placeholder="Nome">
+          <input id="rIdent" placeholder="Identidade"><input id="rOrgao" placeholder="Órgão emissor">
+          <input id="rEmi" placeholder="Data de emissão"><input id="rCpf" placeholder="CPF">
+          <input class="full" id="rCha" placeholder="Nº da CHA/CIR">
+        </div>
+        <h3 style="font-size:.8rem;margin:12px 0 0">Instrutores</h3>
+        <div id="listaIns"></div>
+        <div class="bts" style="margin-top:8px"><button class="bt mini" type="button" id="addIns">+ Instrutor</button><button class="bt mini p" type="button" id="salvaEsc">Salvar</button><span class="salvo" id="escSalvo"></span></div>
+      </details>
+    </section>
+  </aside>
+
+  <main class="previa">
+    <div class="barra">
+      <div class="inf" id="inf">Marque os clientes e os documentos. Depois clique nos textos para corrigir antes de imprimir.</div>
+      <div class="bts">
+        <label style="display:flex;gap:6px;align-items:center;font-size:.76rem;font-weight:700"><input type="checkbox" id="destaque" checked> Destacar dados</label>
+        <button class="bt" type="button" id="refazer">Refazer</button>
+        <button class="bt p" type="button" id="imprimir" disabled>Imprimir</button>
+        <button class="bt v" type="button" id="pdf" disabled>Baixar PDF</button>
+      </div>
+    </div>
+    <div class="vazio" id="vazio">Nenhum documento ainda. Escolha um ou mais clientes e um ou mais documentos ao lado.</div>
+    <div class="escala-box destacar" id="escBox"><div class="escala" id="paginas"></div></div>
+  </main>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, serverTimestamp } from '/assets/js/firebase.js';
+import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=1';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); };
+const sem = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const hojeISO = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
+
+let CLIENTES = [], ESCOLA = JSON.parse(JSON.stringify(ESCOLA_PADRAO));
+const selCli = new Set(), selMod = new Set();
+let editado = false;
+
+// ---------- ajustes globais (vazio = usa o cadastro) ----------
+const OPC = { local: '', uf: '', data: hojeISO(), ficha: { cat: '', servs: [], escola: '' }, req5h: { itens: [], ren: [], desc: '' }, req3a: { itens: [], cond: '', alt6: '', alt7: '', desc: '' }, pcha: { sit: '0' }, ptie: {}, at211: { treino: '', instr: '0', horas: '06', data: '' }, at212: { treino: '', instr: '0', data: '' } };
+
+function opcoesDoc(id, d) {
+  const o = opcoesIniciais(id, d, ESCOLA), g = OPC[id] || {};
+  o.local = OPC.local || ESCOLA.local; o.uf = OPC.uf || ESCOLA.uf; o.data = OPC.data || o.data;
+  if (id === 'ficha') { if (g.cat !== '') o.cat = g.cat; if (g.servs.length) { o.servs = g.servs; o.escola = g.servs.includes('0') ? ESCOLA.escolaFicha : ''; } if (g.escola) o.escola = g.escola.toUpperCase(); }
+  if (id === 'req5h' || id === 'req3a') {
+    if (g.itens.length) o.itens = g.itens;
+    if (id === 'req5h' && g.ren.length) o.ren = g.ren;
+    if (id === 'req3a') { if (g.cond !== '') o.cond = g.cond === '1'; if (g.alt6 !== '') o.alt6 = g.alt6; if (g.alt7 !== '') o.alt7 = g.alt7; }
+    const cat = OPC.ficha.cat !== '' ? OPC.ficha.cat : d.pr.cat;
+    if (g.desc) o.desc = g.desc.toUpperCase();
+    else if (!String(d.pr.desc || '').trim() && OPC.ficha.cat !== '') o.desc = descricaoPedido(cat, OPC.ficha.servs.length ? OPC.ficha.servs : ['0']);
+  }
+  if (id === 'pcha') o.sit = g.sit;
+  if (id === 'at211' || id === 'at212') { o.instr = g.instr; if (g.treino) o.treino = g.treino; else o.treino = OPC.data || o.treino; if (g.data) o.data = g.data; else o.data = o.treino; if (id === 'at211') o.horas = g.horas || '06'; }
+  return o;
+}
+
+// ---------- listas ----------
+function desenharClientes() {
+  const q = sem($('#busca').value).trim(), dq = q.replace(/\D/g, '');
+  const lista = CLIENTES.filter(c => !q || sem(c.d.nome).includes(q) || (dq.length >= 3 && (c.d.cpf.replace(/\D/g, '').includes(dq) || c.d.cel.replace(/\D/g, '').includes(dq))));
+  lista.sort((a, b) => (selCli.has(b.id) - selCli.has(a.id)) || a.d.nome.localeCompare(b.d.nome, 'pt-BR'));
+  $('#listaCli').innerHTML = lista.slice(0, 300).map(c => `<label class="cli${selCli.has(c.id) ? ' on' : ''}"><input type="checkbox" data-cli="${esc(c.id)}"${selCli.has(c.id) ? ' checked' : ''}><div><b>${esc(c.d.nome || '(sem nome)')}</b><span>${esc([c.d.cpf, c.d.cel, c.d.cidade].filter(Boolean).join(' · ') || 'sem dados')}</span></div></label>`).join('') || '<div class="cli"><span>Nenhum cliente encontrado.</span></div>';
+  $('#nCli').textContent = selCli.size;
+}
+function desenharModelos() {
+  $('#listaMod').innerHTML = MODELOS.map(m => `<label class="mod${selMod.has(m.id) ? ' on' : ''}"><input type="checkbox" data-mod="${m.id}"${selMod.has(m.id) ? ' checked' : ''}><div><b>${m.nome}</b><span>${m.sub}</span></div></label>`).join('');
+  $('#nMod').textContent = selMod.size;
+  desenharOpcoes();
+}
+const chks = (nome, itens, marcados) => `<div class="chks">${itens.map(([v, t]) => `<label><input type="checkbox" data-opc="${nome}" value="${v}"${marcados.includes(String(v)) ? ' checked' : ''}> ${t}</label>`).join('')}</div>`;
+const sel = (nome, itens, v) => `<select data-opc="${nome}">${itens.map(([k, t]) => `<option value="${k}"${String(v) === String(k) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+function desenharOpcoes() {
+  const insOpts = ESCOLA.instrutores.map((x, i) => [i, x.nome]);
+  let h = '';
+  if (selMod.has('ficha') || selMod.has('req5h') || selMod.has('req3a')) h += `<div class="opt"><h3>Ficha de inscrição (e descrição do pedido)</h3>
+    <label class="lb">Categoria</label>${sel('ficha.cat', [['', '— do cadastro de cada cliente —'], ...CATEGORIAS.map((c, i) => [i, c])], OPC.ficha.cat)}
+    <label class="lb">Serviço (nenhum marcado = do cadastro)</label>${chks('ficha.servs', SERVICOS_FICHA.map((s, i) => [i, s]), OPC.ficha.servs)}
+    <label class="lb">Escola náutica da aula prática</label><input type="text" data-opc="ficha.escola" value="${esc(OPC.ficha.escola)}" placeholder="Em branco = ${esc(ESCOLA.escolaFicha)} só na prova"></div>`;
+  if (selMod.has('req5h')) h += `<div class="opt"><h3>Requerimento 5-H</h3>
+    <label class="lb">Serviços marcados (nenhum = do cadastro)</label>${chks('req5h.itens', Array.from({ length: 12 }, (_, i) => [i + 1, i + 1]), OPC.req5h.itens)}
+    <label class="lb">Item 10 – renovação de</label>${chks('req5h.ren', [['A', 'A'], ['B', 'B'], ['C', 'C']], OPC.req5h.ren)}
+    <label class="lb">Descrição do pedido (em branco = automática)</label><input type="text" data-opc="req5h.desc" value="${esc(OPC.req5h.desc)}" placeholder="Ex.: PROVA DE ARRAIS AMADOR E MOTONAUTA"></div>`;
+  if (selMod.has('req3a')) h += `<div class="opt"><h3>Requerimento do motonauta 3-A</h3>
+    <label class="lb">Serviço marcado (nenhum = do cadastro)</label>${chks('req3a.itens', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1]), OPC.req3a.itens)}
+    <label class="lb">“Declaro que conduzo ou já conduzi Moto Aquática”</label>${sel('req3a.cond', [['', '— do cadastro —'], ['1', 'Marcar com X'], ['0', 'Deixar sem X']], OPC.req3a.cond)}
+    <label class="lb">Descrição do pedido (em branco = automática)</label><input type="text" data-opc="req3a.desc" value="${esc(OPC.req3a.desc)}" placeholder="Ex.: CONCESSÃO DE MOTONAUTA"></div>`;
+  if (selMod.has('pcha')) h += `<div class="opt"><h3>Declaração da CHA (5-D)</h3><label class="lb">A CHA foi</label>${sel('pcha.sit', SITUACOES_CHA.map((s, i) => [i, s]), OPC.pcha.sit)}</div>`;
+  if (selMod.has('at211')) h += `<div class="opt"><h3>Atestado Arrais-Amador (5-E)</h3>
+    <div class="linha2"><div><label class="lb">Data do treinamento</label><input type="date" data-opc="at211.treino" value="${esc(OPC.at211.treino)}"></div><div><label class="lb">Data de emissão</label><input type="date" data-opc="at211.data" value="${esc(OPC.at211.data)}"></div></div>
+    <div class="linha3"><div><label class="lb">Instrutor</label>${sel('at211.instr', insOpts, OPC.at211.instr)}</div><div><label class="lb">Horas</label><input type="text" data-opc="at211.horas" value="${esc(OPC.at211.horas)}"></div></div></div>`;
+  if (selMod.has('at212')) h += `<div class="opt"><h3>Atestado Motonauta (3-B)</h3>
+    <div class="linha2"><div><label class="lb">Data do treinamento</label><input type="date" data-opc="at212.treino" value="${esc(OPC.at212.treino)}"></div><div><label class="lb">Data de emissão</label><input type="date" data-opc="at212.data" value="${esc(OPC.at212.data)}"></div></div>
+    <label class="lb">Instrutor</label>${sel('at212.instr', insOpts, OPC.at212.instr)}</div>`;
+  if (selMod.has('ptie')) h += `<div class="opt"><h3>Declaração do TIE (2-D)</h3><p class="dica">Usa a primeira embarcação ou moto aquática do cadastro. Para trocar, clique no nome na folha e escreva.</p></div>`;
+  if (selMod.has('at211') || selMod.has('at212')) h += `<p class="dica" style="margin-top:8px">Em branco, a data do treinamento e a de emissão são a “Data dos documentos”.</p>`;
+  $('#opcMods').innerHTML = h;
+}
+
+// ---------- gerar ----------
+let gerarTimer = null;
+function agendarGerar() { clearTimeout(gerarTimer); gerarTimer = setTimeout(() => gerar(), 250); }
+function gerar(forcar) {
+  if (editado && !forcar && !confirm('Você fez alterações nas folhas. Refazer os documentos vai desfazer essas alterações. Continuar?')) return;
+  editado = false;
+  const cs = CLIENTES.filter(c => selCli.has(c.id)), ms = MODELOS.filter(m => selMod.has(m.id));
+  const box = $('#paginas');
+  if (!cs.length || !ms.length) { box.innerHTML = ''; $('#vazio').hidden = false; $('#imprimir').disabled = $('#pdf').disabled = true; $('#inf').textContent = 'Marque os clientes e os documentos. Depois clique nos textos para corrigir antes de imprimir.'; escalar(); return; }
+  $('#vazio').hidden = true;
+  let h = '', n = 0;
+  cs.forEach(c => ms.forEach(m => {
+    let pags = [];
+    try { pags = m.fn(c.d, opcoesDoc(m.id, c.d), ESCOLA); } catch (e) { console.error(e); pags = []; }
+    n += pags.length;
+    h += `<div class="rotulo">${esc(c.d.nome || '(sem nome)')} <span>· ${esc(m.nome)}</span></div>` + pags.join('');
+  }));
+  box.innerHTML = h;
+  box.querySelectorAll('.folha').forEach(f => { f.setAttribute('contenteditable', 'true'); f.spellcheck = false; });
+  ajustar(box);
+  $('#inf').textContent = `${n} ${n === 1 ? 'página' : 'páginas'} · ${cs.length} ${cs.length === 1 ? 'cliente' : 'clientes'} × ${ms.length} ${ms.length === 1 ? 'documento' : 'documentos'}. Clique em qualquer texto para corrigir; nos quadradinhos e parênteses, clique para marcar ou desmarcar.`;
+  $('#imprimir').disabled = $('#pdf').disabled = false;
+  escalar();
+}
+
+// encolhe na horizontal o que não couber na linha (nomes e endereços longos)
+function ajustar(root) {
+  root.querySelectorAll('.b').forEach(el => {
+    el.style.transform = ''; if (el._w0 != null) el.style.width = el._w0;
+    const j = el.classList.contains('j') || el.classList.contains('fl');
+    let max, atual;
+    if (j) { max = el.clientWidth; atual = el.scrollWidth; }
+    else if (el.dataset.w) { max = el.dataset.w * 4 / 3; atual = el.scrollWidth; }
+    else return;
+    if (atual > max + 1) {
+      const k = Math.max(.6, max / atual);
+      if (j) { if (el._w0 == null) el._w0 = el.style.width; el.style.width = (max / k) + 'px'; }
+      el.style.transform = `scaleX(${k})`;
+    }
+  });
+}
+function escalar() {
+  const box = $('#escBox'), pg = $('#paginas');
+  const larg = box.clientWidth, base = 595.3 * 4 / 3;
+  const k = Math.min(1, larg / base);
+  pg.style.transform = k < 1 ? `scale(${k})` : '';
+  box.style.height = pg.scrollHeight * k + 'px';
+}
+addEventListener('resize', escalar);
+
+// marcar/desmarcar e edição
+$('#paginas').addEventListener('click', e => {
+  const ck = e.target.closest('[data-ck]');
+  if (ck) { e.preventDefault(); ck.textContent = ck.textContent.trim() ? '' : 'X'; editado = true; return; }
+  const px = e.target.closest('[data-px]');
+  if (px) { e.preventDefault(); px.textContent = px.textContent.trim() ? (px.closest('.ficha') ? ' ' : ' ') : 'X'; editado = true; }
+});
+$('#paginas').addEventListener('input', e => { editado = true; const b = e.target.closest ? e.target.closest('.b') : null; if (b) ajustar(b.parentElement); });
+$('#paginas').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('#destaque').addEventListener('change', e => $('#escBox').classList.toggle('destacar', e.target.checked));
+$('#refazer').addEventListener('click', () => gerar());
+
+// ---------- imprimir e PDF ----------
+$('#imprimir').addEventListener('click', () => { document.activeElement?.blur(); print(); });
+function carregarScript(src) { return new Promise((ok, falha) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = falha; document.head.appendChild(s); }); }
+$('#pdf').addEventListener('click', async () => {
+  const bt = $('#pdf'); bt.disabled = true; const txt = bt.textContent; bt.textContent = 'Gerando PDF…';
+  try {
+    await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await document.fonts.ready;
+    document.activeElement?.blur();
+    const box = $('#escBox'), pg = $('#paginas'), destacava = box.classList.contains('destacar');
+    box.classList.remove('destacar'); const tr = pg.style.transform; pg.style.transform = '';
+    const folhas = [...pg.querySelectorAll('.folha')];
+    const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+    for (let i = 0; i < folhas.length; i++) {
+      bt.textContent = `Gerando PDF… ${i + 1}/${folhas.length}`;
+      const cv = await html2canvas(folhas[i], { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      if (i) pdf.addPage('a4', 'portrait');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595.28, 841.89, undefined, 'FAST');
+    }
+    pg.style.transform = tr; if (destacava) box.classList.add('destacar');
+    const cs = CLIENTES.filter(c => selCli.has(c.id));
+    const nome = cs.length === 1 ? cs[0].d.nome : `${cs.length} clientes`;
+    pdf.save(`Documentos ${nome} ${OPC.data.split('-').reverse().join('-')}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' '));
+    toast('PDF baixado.');
+  } catch (e) { console.error(e); alert('Não foi possível gerar o PDF agora. Use “Imprimir” e escolha “Salvar como PDF”.'); }
+  finally { bt.disabled = false; bt.textContent = txt; escalar(); }
+});
+
+// ---------- eventos dos painéis ----------
+$('#busca').addEventListener('input', desenharClientes);
+$('#listaCli').addEventListener('change', e => { const id = e.target.dataset.cli; if (!id) return; e.target.checked ? selCli.add(id) : selCli.delete(id); $('#nCli').textContent = selCli.size; e.target.closest('.cli').classList.toggle('on', e.target.checked); gerar(); });
+$('#limparCli').addEventListener('click', () => { selCli.clear(); desenharClientes(); gerar(); });
+$('#listaMod').addEventListener('change', e => { const id = e.target.dataset.mod; if (!id) return; e.target.checked ? selMod.add(id) : selMod.delete(id); desenharModelos(); gerar(); });
+$('#oLocal').addEventListener('input', e => { OPC.local = e.target.value.toUpperCase(); agendarGerar(); });
+$('#oUf').addEventListener('input', e => { OPC.uf = e.target.value.toUpperCase(); agendarGerar(); });
+$('#oData').addEventListener('change', e => { OPC.data = e.target.value || hojeISO(); gerar(); });
+$('#opcMods').addEventListener('change', lerOpc);
+$('#opcMods').addEventListener('input', e => { if (e.target.type === 'text') lerOpc(e); });
+function lerOpc(e) {
+  const el = e.target, k = el.dataset.opc; if (!k) return;
+  const [doc, campo] = k.split('.');
+  if (el.type === 'checkbox') OPC[doc][campo] = $$(`[data-opc="${k}"]:checked`).map(x => x.value);
+  else OPC[doc][campo] = el.value;
+  el.type === 'text' ? agendarGerar() : gerar();
+}
+
+// ---------- dados da escola ----------
+function desenharEscola() {
+  $('#eNome').value = ESCOLA.nome; $('#eCnpj').value = ESCOLA.cnpj; $('#eFicha').value = ESCOLA.escolaFicha;
+  const r = ESCOLA.resp; $('#rNome').value = r.nome; $('#rIdent').value = r.ident; $('#rOrgao').value = r.orgao; $('#rEmi').value = r.emissao; $('#rCpf').value = r.cpf; $('#rCha').value = r.cha;
+  $('#listaIns').innerHTML = ESCOLA.instrutores.map((x, i) => `<div class="ins" data-ins="${i}">
+    <input class="full" data-k="nome" value="${esc(x.nome)}" placeholder="Nome completo (MAIÚSCULAS)">
+    <input data-k="t211" value="${esc(x.t211)}" placeholder="Nome na tabela 5-E"><input data-k="t212" value="${esc(x.t212)}" placeholder="Nome na tabela 3-B">
+    <input data-k="hab" value="${esc(x.hab)}" placeholder="Habilitação (ARA/MTA)"><input data-k="cha" value="${esc(x.cha)}" placeholder="Nº da CHA">
+    <button class="bt mini full" type="button" data-del="${i}" style="border-color:#dc2626;color:#dc2626">Remover instrutor</button></div>`).join('');
+}
+function lerEscola() {
+  ESCOLA.nome = $('#eNome').value.trim().toUpperCase(); ESCOLA.cnpj = $('#eCnpj').value.trim(); ESCOLA.escolaFicha = $('#eFicha').value.trim().toUpperCase();
+  ESCOLA.resp = { nome: $('#rNome').value.trim().toUpperCase(), ident: $('#rIdent').value.trim(), orgao: $('#rOrgao').value.trim().toUpperCase(), emissao: $('#rEmi').value.trim(), cpf: $('#rCpf').value.trim(), cha: $('#rCha').value.trim().toUpperCase() };
+  ESCOLA.instrutores = $$('#listaIns [data-ins]').map(b => { const o = {}; b.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim()); o.nome = o.nome.toUpperCase(); return o; });
+}
+$('#escDet').addEventListener('input', () => { lerEscola(); $('#escSalvo').textContent = 'Alterado (não salvo)'; agendarGerar(); });
+$('#addIns').addEventListener('click', () => { lerEscola(); ESCOLA.instrutores.push({ nome: '', t211: '', t212: '', hab: '', cha: '' }); desenharEscola(); });
+$('#listaIns').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Remover este instrutor?')) return; lerEscola(); ESCOLA.instrutores.splice(+b.dataset.del, 1); desenharEscola(); desenharOpcoes(); gerar(); });
+$('#salvaEsc').addEventListener('click', async () => {
+  lerEscola();
+  try { await setDoc(doc(db, 'sidmar', 'declaracoes'), { json: JSON.stringify(ESCOLA), atualizadoEm: serverTimestamp() }, { merge: true }); $('#escSalvo').textContent = 'Salvo ✓'; desenharOpcoes(); toast('Dados da escola salvos.'); }
+  catch (e) { console.error(e); $('#escSalvo').textContent = 'Erro ao salvar'; }
+});
+
+// ---------- início ----------
+async function carregar() {
+  const [cs, cfg] = await Promise.all([getDocs(collection(db, 'sidmar_clientes')), getDoc(doc(db, 'sidmar', 'declaracoes')).catch(() => null)]);
+  CLIENTES = cs.docs.map(d => { try { const c = JSON.parse(d.data().json); return { id: String(c.id || d.id), d: dadosCliente(c) }; } catch { return null; } }).filter(Boolean);
+  try { if (cfg && cfg.exists()) ESCOLA = { ...ESCOLA, ...JSON.parse(cfg.data().json || '{}') }; } catch {}
+}
+function iniciarTela() {
+  $('#oLocal').placeholder = ESCOLA.local; $('#oUf').placeholder = ESCOLA.uf; $('#oData').value = OPC.data;
+  const m = location.hash.match(/cliente=([^&]+)/); if (m) { const id = decodeURIComponent(m[1]); if (CLIENTES.some(c => c.id === id)) selCli.add(id); }
+  desenharClientes(); desenharModelos(); desenharEscola(); gerar(true);
+  document.fonts && document.fonts.ready.then(() => ajustar($('#paginas')));
+}
+window.__rdmDeclaracoes = { iniciarComDados(clientes, escola) { CLIENTES = clientes.map(c => ({ id: String(c.id), d: dadosCliente(c) })); if (escola) ESCOLA = { ...ESCOLA, ...escola }; $('#rdm-carregando').hidden = true; $('#rdm-app').hidden = false; iniciarTela(); }, selecionar(cli, mods) { selCli.clear(); selMod.clear(); cli.forEach(x => selCli.add(String(x))); mods.forEach(x => selMod.add(x)); desenharClientes(); desenharModelos(); gerar(true); }, OPC };
+
+if (new URLSearchParams(location.search).has('teste')) { /* página de testes locais: dados injetados pelo teste */ }
+else if (!configurado) { $('#rdm-carregando').textContent = 'Firebase não configurado.'; }
+else onAuthStateChanged(auth, async u => {
+  if (!u) return location.replace('/admin/');
+  const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
+  if (!ad?.exists()) return location.replace('/admin/');
+  try { await carregar(); $('#rdm-carregando').hidden = true; $('#rdm-app').hidden = false; iniciarTela(); }
+  catch (e) { console.error(e); $('#rdm-carregando').textContent = 'Não foi possível carregar os cadastros (' + (e.code || e.message) + '). Recarregue a página.'; }
+});
+</script>
+</body>
+</html>
