@@ -29,10 +29,6 @@ service cloud.firestore {
     match /admins/{uid} {
       allow read: if logado() && (request.auth.uid == uid || admin());
       allow write: if admin();
-      // primeiro acesso: só as contas do painel (sergio, claudia, lucas, vivan) se tornam admin sozinhas
-      allow create: if logado() && request.auth.uid == uid
-        && request.auth.token.email in ['sergio@reidosmares.com.br', 'claudia@reidosmares.com.br',
-                                        'lucas@reidosmares.com.br', 'vivan@reidosmares.com.br'];
     }
 
     // Perfil do aluno
@@ -47,9 +43,6 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Cadastros do sistema anterior (somente para a importação inicial para o Leme)
-    match /sidmar_clientes/{id} { allow read, write: if admin(); }
-    match /sidmar/{id} { allow read, write: if admin(); }
 
     // Leme · Documentos Náuticos: clientes, dados da escola e avisos - só administradores
     match /leme_clientes/{id} { allow read, write: if admin(); }

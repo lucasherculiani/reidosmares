@@ -55,13 +55,13 @@ else onAuthStateChanged(auth, async u => {
   const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
   if (!ad?.exists()) return location.replace('/admin/');
   try {
-    const api = await import('/admin/documentos/leme/nuvem.js?v=1');
+    const api = await import('/admin/documentos/leme/nuvem.js?v=2');
     const { clientes, avisos } = await api.carregarTudo(msg);
     const mudados = await api.sincronizarAlunos(clientes).catch(e => { console.warn(e); return []; });
     for (const c of mudados) await api.salvarCliente(c);
     document.getElementById('l-carregando').hidden = true;
     document.getElementById('lApp').hidden = false;
-    const { iniciarLeme } = await import('/admin/documentos/leme/app.js?v=1');
+    const { iniciarLeme } = await import('/admin/documentos/leme/app.js?v=2');
     await iniciarLeme({ api, clientes, avisos });
   } catch (e) {
     console.error(e);

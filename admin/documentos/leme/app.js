@@ -2,7 +2,7 @@
    Leme · Documentos Náuticos — tela principal
    Escola Náutica Rei dos Mares
    ========================================================================= */
-import { vazio, completar, novoItemFrota, novoId, textoBusca, dataBR, dig } from './modelo.js?v=1';
+import { vazio, completar, novoItemFrota, novoId, textoBusca, dataBR, dig } from './modelo.js?v=2';
 import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from './vencimentos.js?v=1';
 import { CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido } from '/admin/documentos/declaracoes/modelos.js?v=2';
 
