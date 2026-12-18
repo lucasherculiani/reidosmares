@@ -41,7 +41,7 @@ import {
   writeBatch, lerConfig, erroAuth, criarContaAluno, CONFIG_PADRAO, createUserWithEmailAndPassword, updateProfile,
   updatePassword, reauthenticateWithCredential, EmailAuthProvider, emailDeUsuario, usuarioDeEmail, USUARIOS_PAINEL
 } from '/assets/js/firebase.js';
-import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from '/admin/documentos/vencimentos.js?v=2';
+import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from '/admin/documentos/leme/vencimentos.js?v=1';
 
 const app = document.getElementById('app');
 if (!configurado) { app.innerHTML = '<div class="container"><div class="caixa-login"><h2>Painel da escola</h2><p>O Firebase ainda não foi configurado.</p></div></div>'; throw new Error('sem firebase'); }
@@ -161,14 +161,14 @@ async function carregarTudo() {
   const painel = new Set(admins.map(a => a.uid));
   usuarios = usuarios.filter(u => !painel.has(u.uid) && !String(u.email || '').endsWith('@reidosmares.com.br'));
   try {
-    const cs = await getDocs(collection(db, 'sidmar_clientes'));
-    clientesRaw = cs.docs.map(d => { try { return JSON.parse(d.data().json); } catch { return null; } }).filter(Boolean);
-    try { const av = await getDoc(doc(db, 'sidmar', 'avisos')); avisosVenc = av.exists() ? Object.fromEntries(Object.entries(av.data()).filter(([k, v]) => k !== 'atualizadoEm' && v)) : {}; } catch { avisosVenc = {}; }
-    clientesDoc = cs.docs.map(d => { try { const c = JSON.parse(d.data().json); return { id: c.id, siteUid: c.siteUid || '', nome: c.p?.nome || '', cpf: c.p?.cpf || '', email: c.p?.email || '', telefone: c.p?.cel || c.p?.tel || '', criado: c.criado || '' }; } catch { return null; } }).filter(Boolean);
+    const cs = await getDocs(collection(db, 'leme_clientes'));
+    clientesRaw = cs.docs.map(d => ({ ...d.data(), id: d.id }));
+    try { const av = await getDoc(doc(db, 'leme', 'avisos')); avisosVenc = av.exists() ? Object.fromEntries(Object.entries(av.data()).filter(([k, v]) => k !== 'atualizadoEm' && v)) : {}; } catch { avisosVenc = {}; }
+    clientesDoc = clientesRaw.map(c => ({ id: c.id, siteUid: c.alunoUid || '', nome: c.pessoa?.nome || '', cpf: c.pessoa?.cpf || '', email: c.pessoa?.email || '', telefone: c.pessoa?.celular || c.pessoa?.telefone || '', criado: c.criadoEm || '' }));
   } catch { clientesDoc = []; }
 }
-// link para abrir o aluno nos Documentos da Marinha
-const linkDoc = u => { const c = clientesDoc.find(x => x.siteUid === u.uid); return `/admin/documentos/#cliente=${encodeURIComponent(c ? c.id : 'site-' + u.uid)}`; };
+// link para abrir o aluno no Leme (documentos náuticos)
+const linkDoc = u => { const c = clientesDoc.find(x => x.siteUid === u.uid); return c ? `/admin/documentos/#cliente=${encodeURIComponent(c.id)}` : `/admin/documentos/#aluno=${encodeURIComponent(u.uid)}`; };
 
 function casca() {
   const abas = [['geral', 'Visão geral'], ['alunos', 'Alunos'], ['resultados', 'Resultados'], ['banco', 'Banco de questões'], ['config', 'Oferta Premium'], ['admins', 'Administradores']];
@@ -178,7 +178,7 @@ function casca() {
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="mini" style="color:#cfe0f0">Olá, ${esc(eu.displayName || usuarioDeEmail(eu.email))}</span>
     <button class="btn btn-claro btn-pequeno" id="atualizar">Atualizar</button><button class="btn btn-claro btn-pequeno" id="senha">Trocar senha</button><button class="btn btn-claro btn-pequeno" id="sair">Sair</button></div>
   </div></div>
-  <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}<a class="aba" href="/admin/documentos/" style="text-decoration:none;background:var(--oceano);border-color:var(--oceano);color:#fff">📄 Documentos da Marinha</a><a class="aba" href="/admin/documentos/declaracoes/" style="text-decoration:none;background:var(--oceano);border-color:var(--oceano);color:#fff">🖨️ Declarações e fichas</a></div></div></div>
+  <div class="adm-abas"><div class="container"><div class="abas">${abas.map(([k, t]) => `<button class="aba ${k === aba ? 'ativa' : ''}" data-aba="${k}">${t}</button>`).join('')}<a class="aba" href="/admin/documentos/" style="text-decoration:none;background:var(--oceano);border-color:var(--oceano);color:#fff">⚓ Leme · Documentos</a><a class="aba" href="/admin/documentos/declaracoes/" style="text-decoration:none;background:var(--oceano);border-color:var(--oceano);color:#fff">🖨️ Emitir documentos</a></div></div></div>
   <main class="container" style="padding:24px 0 60px" id="c"></main>`;
   app.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { aba = b.dataset.aba; casca(); });
   document.getElementById('sair').onclick = () => signOut(auth);
@@ -207,7 +207,7 @@ function geral() {
       <div class="kpi"><b>${resultados.length}</b><span>simulados finalizados</span></div>
       <div class="kpi"><b>${media}%</b><span>média geral de acertos</span></div>
     </div>
-    ${(() => { const l = calcularVencimentos(clientesRaw).map(v => ({ ...v, chave: v.chave.replace(/[^\w-]/g, '_') })); return l.length ? htmlVencimentos(l, avisosVenc, { limite: 6 }) : ''; })()}
+    ${(() => { const l = calcularVencimentos(clientesRaw); return l.length ? htmlVencimentos(l, avisosVenc, { limite: 6 }) : ''; })()}
     <div class="dois">
       <div class="bloco"><h3>Contas gratuitas recentes</h3><p class="mini">Bons contatos para oferecer o Premium.</p>
         ${gratis.length ? `<div class="tabela-wrap"><table class="tabela"><tbody>${gratis.map(u => `<tr><td><b>${esc(u.nome)}</b><br><span class="mini">${dataHoraBR(u.criadoEm)}</span></td>
@@ -230,7 +230,7 @@ function geral() {
     const k = b.dataset.vencAvisado; const hoje = new Date().toISOString().slice(0, 10);
     if (avisosVenc[k]) delete avisosVenc[k]; else avisosVenc[k] = hoje;
     geral();
-    try { await setDoc(doc(db, 'sidmar', 'avisos'), { [k]: avisosVenc[k] || null, atualizadoEm: serverTimestamp() }, { merge: true }); } catch (e) { toast('Erro ao salvar: ' + (e.code || e.message)); }
+    try { await setDoc(doc(db, 'leme', 'avisos'), { [k]: avisosVenc[k] || null, atualizadoEm: serverTimestamp() }, { merge: true }); } catch (e) { toast('Erro ao salvar: ' + (e.code || e.message)); }
   });
 }
 
@@ -244,7 +244,7 @@ function alunos() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="bA" placeholder="Buscar por nome, e-mail ou WhatsApp" value="${esc(buscaAlunos)}">
       <button class="btn btn-ouro btn-pequeno" id="novoAluno">+ Cadastrar aluno</button>
       <button class="btn btn-contorno btn-pequeno" id="csvA">Exportar planilha</button></div></div>
-    <p class="mini" style="margin-top:-6px">Lista única: alunos com conta no site e clientes cadastrados nos Documentos da Marinha. Quem tem conta no site aparece automaticamente nos Documentos.</p>
+    <p class="mini" style="margin-top:-6px">Lista única: alunos com conta no site e clientes cadastrados no Leme. Quem tem conta no site aparece automaticamente no Leme.</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Aluno</th><th>WhatsApp</th><th>Cadastro</th><th>Acesso</th><th>Simulados</th><th>Média</th><th>Ações</th></tr></thead><tbody>
     ${lista.map(u => {
       const rs = resultados.filter(r => r.uid === u.uid);

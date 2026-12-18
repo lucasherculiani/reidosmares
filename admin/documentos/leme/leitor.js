@@ -1,25 +1,32 @@
-// =========================================================
-// Leitor de documentos: lê RG/CNH, comprovante de residência, CHA,
-// nota fiscal e TIE no próprio navegador e preenche os campos do SIDMAR.
-// Nenhum arquivo é enviado ou guardado: a imagem é lida e descartada.
-// =========================================================
+/* =========================================================================
+   Leme · leitor de documentos
+   Lê RG/CNH, comprovante de residência, CHA, nota fiscal e TIE no próprio
+   navegador (foto ou PDF) e sugere os campos do cadastro do cliente.
+   Nenhum arquivo é enviado ou guardado: a imagem é lida e descartada.
+   ========================================================================= */
 const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs';
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';
 
-const ROTULOS = {
-  nome: 'Nome completo', ident: 'Identidade nº', orgao: 'Órgão emissor', dataEm: 'Data de emissão', cpf: 'CPF/CNPJ',
-  nasc: 'Data de nascimento', nac: 'Nacionalidade', nat: 'Naturalidade', rua: 'Rua / avenida', num: 'Nº', compl: 'Complemento',
-  bairro: 'Bairro', cidade: 'Cidade', uf: 'UF', cep: 'CEP', cnhNum: 'CNH nº de registro', cnhCat: 'Categoria da CNH', cnhVal: 'Validade da CNH', chaNum: 'CHA nº', chaCat: 'Categoria da CHA', chaEm: 'CHA emitida em',
-  nf: 'Nota fiscal nº', dv: 'Data da venda', vend: 'Vendedor', cnpjV: 'CPF/CNPJ do vendedor', lv: 'Local da venda', valor: 'Valor da venda',
-  casco: 'Nº do casco/chassi', serie: 'Nº de série do motor', marca: 'Motor/marca', m1: '1º motor: marca', p1: 'Potência', s1: 'Nº de série',
-  pot: 'Potência (HP)', ano: 'Ano de construção', insc: 'Nº de inscrição', nomeE: 'Nome da embarcação', nomeM: 'Nome da moto aquática',
-  comp: 'Comprimento (m)', tipo: 'Tipo', matCasco: 'Material do casco', cor: 'Cor predominante',
-};
-const TIPOS = { auto: 'Detectar sozinho', ident: 'RG ou CNH', endereco: 'Comprovante de residência', cha: 'CHA (habilitação náutica)', nf: 'Nota fiscal', tie: 'TIE (título de inscrição)' };
+export const TIPOS = { auto: 'Detectar sozinho', ident: 'RG ou CNH', endereco: 'Comprovante de residência', cha: 'CHA (habilitação náutica)', nf: 'Nota fiscal', tie: 'TIE (título de inscrição)' };
 
-let resultados = []; // [{arquivo, tipo, campos:{k:v}, marcados:Set, estado, erro}]
+// campo lido → onde fica no cadastro do Leme (f: = item da frota)
+export const DESTINO = {
+  nome: ['pessoa.nome', 'Nome completo'], ident: ['pessoa.rg', 'RG'], orgao: ['pessoa.rgOrgao', 'Órgão emissor'], dataEm: ['pessoa.rgEmissao', 'Emissão do RG'],
+  cpf: ['pessoa.cpf', 'CPF'], nasc: ['pessoa.nascimento', 'Nascimento'], nac: ['pessoa.nacionalidade', 'Nacionalidade'], nat: ['pessoa.naturalidade', 'Naturalidade'],
+  rua: ['endereco.logradouro', 'Rua / avenida'], num: ['endereco.numero', 'Número'], compl: ['endereco.complemento', 'Complemento'], bairro: ['endereco.bairro', 'Bairro'],
+  cidade: ['endereco.cidade', 'Cidade'], uf: ['endereco.uf', 'UF'], cep: ['endereco.cep', 'CEP'],
+  cnhNum: ['cnh.numero', 'CNH nº de registro'], cnhCat: ['cnh.categoria', 'Categoria da CNH'], cnhVal: ['cnh.validade', 'Validade da CNH'],
+  chaNum: ['cha.numero', 'CHA nº'], chaCat: ['cha.categoria', 'Categoria da CHA'], chaEm: ['cha.emissao', 'CHA emitida em'],
+  nf: ['f:notaFiscal', 'Nota fiscal nº'], dv: ['f:dataCompra', 'Data da compra'], vend: ['f:vendedor', 'Vendedor'], cnpjV: ['f:vendedorDoc', 'CPF/CNPJ do vendedor'],
+  lv: ['f:localCompra', 'Local da compra'], valor: ['f:valorCompra', 'Valor'], casco: ['f:casco', 'Nº do casco/chassi'], serie: ['f:motorSerie', 'Nº de série do motor'],
+  marca: ['f:motorMarca', 'Marca do motor'], pot: ['f:motorPotencia', 'Potência (HP)'], ano: ['f:ano', 'Ano de construção'], insc: ['f:inscricao', 'Nº de inscrição'],
+  nomeE: ['f:nome', 'Nome da embarcação/moto'], comp: ['f:comprimento', 'Comprimento (m)'], tipo: ['f:tipoEmbarcacao', 'Tipo'], matCasco: ['f:materialCasco', 'Material do casco'], cor: ['f:cor', 'Cor'],
+};
+
 let worker = null;
+
+// ---------- utilidades de texto ----------
 
 // ---------- utilidades de texto ----------
 const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -87,7 +94,7 @@ function extrairIdent(t) {
   if (!c.nasc) { const ds = datas(t).filter(d => d.ano > 1920 && d.ano <= new Date().getFullYear() - 16).sort((a, b) => a.ano - b.ano); if (ds[0]) c.nasc = iso(ds[0].txt); }
   const nat = aposRotulo(ls, /NATURALIDADE|LOCAL DE NASCIMENTO|LOCAL E DATA DE NASC/, s => /[A-Za-zÀ-ü]{3,}/.test(s));
   if (nat) { const m = U(nat).match(/([A-Z' ]{3,}?)\s*[-\/,]\s*([A-Z]{2})\b/); c.nat = m ? `${titulo(m[1].trim())}/${m[2]}` : titulo(U(nat).replace(/\d.*$/, '').trim()); }
-  if (/BRASILEIR/.test(u)) c.nac = 'BRASILEIRO(A)';
+  if (/BRASILEIR/.test(u)) c.nac = 'BRASILEIRA';
   // dados da própria CNH (registro, categoria e validade)
   if (/HABILITACAO|PERMISSAO PARA DIRIGIR|DETRAN/.test(u)) {
     const reg = aposRotulo(ls, /N[º°O]?\.?\s*REGISTRO|REGISTRO\b/, s => /\d{9,11}/.test(s));
@@ -152,21 +159,19 @@ function extrairNf(t) {
   const mun = aposRotulo(ls, /MUNICIPIO/, s => /[A-Za-z]{3,}/.test(s)); if (mun) c.lv = titulo(mun.slice(0, 40));
   // comprador (cliente): primeiro CPF válido
   const cpfs = [...t.matchAll(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g)].map(m => m[0]).filter(cpfValido); if (cpfs[0]) c.cpf = fmtCpf(cpfs[0]);
-  // aliases para os campos do 2º sistema (NORMAM-211 usa m1/p1/s1)
-  if (c.marca) c.m1 = c.marca; if (c.pot) c.p1 = c.pot; if (c.serie) c.s1 = c.serie;
   return c;
 }
 
 function extrairTie(t) {
   const ls = linhas(t), u = U(t), c = {};
   const insc = aposRotulo(ls, /INSCRICAO/, s => /\d{6,}/.test(s)); const m = (insc || '').match(/\d[\d.\-\/]{6,}/); if (m) c.insc = m[0];
-  const nome = aposRotulo(ls, /NOME DA (EMBARCACAO|MOTO)/, s => /[A-Za-z]{2,}/.test(s)); if (nome) { c.nomeE = nome.toUpperCase(); c.nomeM = nome.toUpperCase(); }
+  const nome = aposRotulo(ls, /NOME DA (EMBARCACAO|MOTO)/, s => /[A-Za-z]{2,}/.test(s)); if (nome) c.nomeE = nome.toUpperCase();
   const comp = u.match(/COMPRIMENTO\D{0,15}(\d{1,2}[.,]\d{1,2})/); if (comp) c.comp = comp[1].replace('.', ',');
   const ano = u.match(/ANO\s*(?:DE\s*)?CONSTRUCAO\D{0,6}((?:19|20)\d{2})/); if (ano) c.ano = ano[1];
   const casco = u.match(/(?:CASCO|CHASSI)\D{0,10}([A-Z0-9][A-Z0-9\-]{6,20})/); if (casco) c.casco = casco[1];
   const mat = u.match(/\b(FIBRA DE VIDRO|FIBRA|ALUMINIO|MADEIRA|ACO|PLASTICO|POLIETILENO)\b/); if (mat) c.matCasco = titulo(mat[1]);
   const tipo = u.match(/\b(LANCHA|BOTE|VELEIRO|IATE|MOTO AQUATICA|JET[- ]?SKI|CANOA|BARCO)\b/); if (tipo) c.tipo = titulo(tipo[1]);
-  const pot = u.match(/\b(\d{2,4})\s*(HP|CV)\b/); if (pot) { c.pot = pot[1]; c.p1 = pot[1]; }
+  const pot = u.match(/\b(\d{2,4})\s*(HP|CV)\b/); if (pot) c.pot = pot[1];
   Object.assign(c, Object.fromEntries(Object.entries(extrairIdent(t)).filter(([k]) => ['nome', 'cpf'].includes(k))));
   return c;
 }
@@ -229,107 +234,14 @@ async function extrair(tipo, texto) {
   return extrairIdent(texto);
 }
 
-// ---------- interface ----------
-const camposNaTela = () => new Map([...document.querySelectorAll('#cad [data-k], #atd .sf [data-k]')].filter(e => e.offsetParent !== null || e.closest('#cad')).map(e => [e.dataset.k, e]));
 
-function htmlPainel() {
-  const naTela = camposNaTela();
-  return `<details class="rdm-leitor" ${resultados.length ? 'open' : ''}>
-    <summary><b>📄 Preencher lendo documentos</b><span>RG/CNH, comprovante de residência, CHA, nota fiscal ou TIE</span></summary>
-    <div class="rdm-leitor-corpo">
-      <label class="rdm-zona" id="rdmZona"><input type="file" id="rdmArq" accept="image/*,.pdf,application/pdf" multiple hidden>
-        <b>Clique para escolher</b> ou arraste aqui as fotos ou PDFs dos documentos
-        <small>A leitura acontece neste computador. Os arquivos não são enviados nem guardados: depois de ler, são descartados.</small></label>
-      ${resultados.map((r, i) => `
-        <div class="rdm-res">
-          <div class="rdm-res-topo"><b>${r.arquivo}</b>
-            <select data-tipo="${i}">${Object.entries(TIPOS).filter(([k]) => k !== 'auto').map(([k, v]) => `<option value="${k}" ${k === r.tipo ? 'selected' : ''}>${v}</option>`).join('')}</select>
-            <button class="rdm-x" data-remover="${i}" title="Descartar">✕</button></div>
-          ${r.estado ? `<div class="rdm-estado">${r.estado}</div>` : ''}
-          ${r.erro ? `<div class="rdm-erro">${r.erro}</div>` : ''}
-          ${r.campos ? (Object.keys(r.campos).length ? `<table>${Object.entries(r.campos).filter(([k]) => naTela.has(k) || !document.querySelector('#atd .sf')).map(([k, v]) => `
-            <tr class="${naTela.has(k) ? '' : 'fora'}"><td><input type="checkbox" data-marca="${i}:${k}" ${r.marcados.has(k) ? 'checked' : ''}></td>
-            <td>${ROTULOS[k] || k}</td><td><input class="rdm-val" data-val="${i}:${k}" value="${String(v).replace(/"/g, '&quot;')}"></td></tr>`).join('')}</table>`
-            : '<div class="rdm-erro">Não consegui identificar dados neste arquivo. Tente uma foto mais nítida, reta e com boa luz.</div>') : ''}
-        </div>`).join('')}
-      ${resultados.some(r => r.campos && Object.keys(r.campos).length) ? `<div class="rdm-acoes-l"><button class="p" id="rdmAplicar">Preencher campos marcados</button>
-        <button id="rdmLimpar">Descartar tudo</button><span>Confira os dados antes de salvar.</span></div>` : ''}
-    </div></details>`;
-}
-
-function inserirPainel() {
-  // cadastro: antes do formulário; atendimento: antes dos campos do equipamento/requerente
-  const alvo = document.querySelector('#cad #cadForm') || document.querySelector('#atd .sf');
-  if (!alvo) return;
-  const atual = document.querySelector('.rdm-leitor');
-  if (atual && atual.nextElementSibling === alvo) return;
-  atual?.remove();
-  alvo.insertAdjacentHTML('beforebegin', htmlPainel());
-}
-function redesenhar() { document.querySelector('.rdm-leitor')?.remove(); inserirPainel(); }
-
-async function processar(arquivos) {
-  for (const arq of arquivos) {
-    const r = { arquivo: arq.name, tipo: 'auto', campos: null, marcados: new Set(), estado: 'Na fila…' };
-    resultados.push(r); redesenhar();
-    try {
-      const progresso = t => { if (r.campos || r.erro) return; r.estado = t; const el = document.querySelectorAll('.rdm-res .rdm-estado')[resultados.indexOf(r)]; if (el) el.textContent = t; else redesenhar(); };
-      r.texto = await lerArquivo(arq, progresso);
-      r.tipo = detectar(r.texto);
-      r.campos = await extrair(r.tipo, r.texto);
-      const naTela = camposNaTela();
-      r.marcados = new Set(Object.keys(r.campos).filter(k => naTela.has(k) && !String(naTela.get(k).value || '').trim()));
-      r.estado = '';
-    } catch (e) { console.error(e); r.erro = 'Não foi possível ler este arquivo (' + (e.message || e) + ').'; r.estado = ''; }
-    redesenhar();
-  }
-}
-
-function aplicar() {
-  const naTela = camposNaTela(); let n = 0;
-  resultados.forEach(r => r.campos && r.marcados.forEach(k => {
-    const el = naTela.get(k); if (!el) return;
-    let v = r.campos[k];
-    if (el.type === 'date') v = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : iso(v);
-    if (el.tagName === 'SELECT') { const op = [...el.options].find(o => U(o.text).includes(U(v))); if (!op) return; v = op.value; }
-    el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
-    el.classList.add('rdm-preenchido'); n++;
-  }));
-  alert(n ? `${n} campo(s) preenchido(s). Confira e salve o cadastro.` : 'Nenhum campo marcado para preencher nesta tela.');
-}
-
-export function iniciarLeitor() {
-  // reinserir o painel sempre que o SIDMAR redesenhar o cadastro/atendimento
-  new MutationObserver(() => inserirPainel()).observe(document.getElementById('sidmar-app'), { childList: true, subtree: true });
-  inserirPainel();
-  document.addEventListener('change', e => {
-    if (e.target.id === 'rdmArq') { processar([...e.target.files]); e.target.value = ''; }
-    if (e.target.dataset?.marca) { const [i, k] = e.target.dataset.marca.split(':'); e.target.checked ? resultados[i].marcados.add(k) : resultados[i].marcados.delete(k); }
-    if (e.target.dataset?.tipo !== undefined && e.target.matches('select[data-tipo]')) {
-      const r = resultados[e.target.dataset.tipo]; r.tipo = e.target.value;
-      extrair(r.tipo, r.texto || '').then(c => { r.campos = c; const naTela = camposNaTela(); r.marcados = new Set(Object.keys(c).filter(k => naTela.has(k) && !String(naTela.get(k).value || '').trim())); redesenhar(); });
-    }
-  });
-  document.addEventListener('input', e => { if (e.target.dataset?.val) { const [i, k] = e.target.dataset.val.split(':'); resultados[i].campos[k] = e.target.value; } });
-  document.addEventListener('click', e => {
-    if (e.target.id === 'rdmAplicar') aplicar();
-    if (e.target.id === 'rdmLimpar') { resultados = []; redesenhar(); }
-    if (e.target.dataset?.remover !== undefined) { resultados.splice(+e.target.dataset.remover, 1); redesenhar(); }
-  });
-  document.addEventListener('dragover', e => { if (e.target.closest?.('#rdmZona')) { e.preventDefault(); e.target.closest('#rdmZona').classList.add('sobre'); } });
-  document.addEventListener('dragleave', e => e.target.closest?.('#rdmZona')?.classList.remove('sobre'));
-  document.addEventListener('drop', e => { const z = e.target.closest?.('#rdmZona'); if (!z) return; e.preventDefault(); z.classList.remove('sobre'); processar([...e.dataTransfer.files].filter(f => /image|pdf/.test(f.type) || /\.pdf$/i.test(f.name))); });
-  // CEP digitado no cadastro: completa o endereço sozinho
-  document.addEventListener('change', async e => {
-    if (e.target.dataset?.k !== 'cep' || dig(e.target.value).length !== 8) return;
-    try {
-      const r = await (await fetch(`https://viacep.com.br/ws/${dig(e.target.value)}/json/`)).json(); if (r.erro) return;
-      const naTela = camposNaTela();
-      [['rua', r.logradouro], ['bairro', r.bairro], ['cidade', r.localidade], ['uf', r.uf]].forEach(([k, v]) => {
-        const el = naTela.get(k); if (el && v && !el.value.trim()) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.classList.add('rdm-preenchido'); }
-      });
-    } catch {}
-  });
+/** Lê um arquivo e devolve { tipo, campos } com as chaves de DESTINO. */
+export async function lerDocumento(arquivo, tipoEscolhido = 'auto', progresso = () => {}) {
+  const texto = await lerArquivo(arquivo, progresso);
+  if (!texto || texto.replace(/\s/g, '').length < 15) throw new Error('Não deu para ler o texto. Tente uma foto mais nítida e reta.');
+  const tipo = tipoEscolhido === 'auto' ? detectar(texto) : tipoEscolhido;
+  const campos = await extrair(tipo, texto);
+  return { tipo, campos };
 }
 
 // exportado para testes automáticos

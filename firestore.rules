@@ -47,9 +47,13 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Documentos da Marinha (SIDMAR): clientes, empresa/representantes e atestados - só administradores
+    // Cadastros do sistema anterior (somente para a importação inicial para o Leme)
     match /sidmar_clientes/{id} { allow read, write: if admin(); }
     match /sidmar/{id} { allow read, write: if admin(); }
+
+    // Leme · Documentos Náuticos: clientes, dados da escola e avisos - só administradores
+    match /leme_clientes/{id} { allow read, write: if admin(); }
+    match /leme/{id} { allow read, write: if admin(); }
 
     // Notas dos simulados
     match /resultados/{id} {

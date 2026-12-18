@@ -3,250 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documentos da Marinha | Painel Rei dos Mares</title>
+<title>Leme · Documentos Náuticos | Rei dos Mares</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#06123a">
 <link rel="icon" href="/assets/img/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/documentos/sidmar.css?v=6">
-<link rel="stylesheet" href="/admin/documentos/leitor.css">
-<style>
-  body{margin:0;background:#f3f6f9;font-family:'Montserrat',system-ui,sans-serif}
-  .rdm-topo{background:#06123a;color:#fff;position:sticky;top:0;z-index:30}
-  .rdm-topo .in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  .rdm-marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;line-height:1.05}
-  .rdm-marca img{width:44px;height:auto}
-  .rdm-marca small{display:block;font-weight:700;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:#8cc8ff}
-  .rdm-acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .rdm-btn{font:inherit;font-weight:700;font-size:.82rem;border-radius:999px;padding:.5em 1em;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;text-decoration:none}
-  .rdm-btn:hover{background:rgba(255,255,255,.1)}
-  .rdm-nuvem{font-size:.78rem;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:#cfe3ff}
-  .rdm-nuvem.ok{background:rgba(74,222,128,.18);color:#bbf7d0}
-  .rdm-nuvem.salvando{background:rgba(250,204,21,.18);color:#fde68a}
-  .rdm-nuvem.erro{background:rgba(248,113,113,.22);color:#fecaca}
-  #rdm-carregando{max-width:640px;margin:60px auto;text-align:center;color:#334155}
-  #sidmar-app{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
-  @media print{.rdm-topo,.rdm-leitor{display:none!important}}
-</style>
+<link rel="stylesheet" href="/admin/documentos/leme/leme.css?v=1">
 </head>
-<body>
-<div class="rdm-topo"><div class="in">
-  <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Documentos da Marinha</small></span></a>
-  <div class="rdm-acoes">
-    <span class="rdm-nuvem" id="rdmNuvem">Conectando…</span>
-    <a class="rdm-btn" href="/admin/documentos/declaracoes/" id="rdmDecl" style="background:#fff;color:#06123a;border-color:#fff">Declarações e fichas</a>
-    <a class="rdm-btn" href="/admin/documentos/modelos/">Modelos em branco</a>
-    <a class="rdm-btn" href="/admin/">← Painel</a>
-  </div>
-</div></div>
-<div id="rdm-carregando">Carregando os cadastros da escola…</div>
-<div id="rdm-app" hidden>
-<div id="sidmar-app">
-<header><h1>Documentos da Marinha · Rei dos Mares</h1><p>Moto aquática (NORMAM-212), esporte e recreio (NORMAM-211) e atestados de treinamento. Os cadastros ficam salvos no sistema da escola e todos os administradores veem os mesmos dados.</p></header>
-<div id="app">
-<nav><button data-go="cli" class="on">Clientes</button><button data-go="rep">Representante Legal</button><button data-go="cad">Cadastro</button><button data-go="atd">Atendimento</button><button data-go="tre211">Atestado · NORMAM-211</button><button data-go="tre212">Atestado · NORMAM-212</button><span class="nav-spacer"></span><button type="button" class="help-btn" data-help>？ Modo de Uso</button></nav>
-<section class="sec" id="cli"></section>
-<section class="sec" id="rep" hidden></section>
-<section class="sec" id="cad" hidden></section>
-<section class="sec" id="atd" hidden></section>
-<section class="sec" id="tre211" hidden></section>
-<section class="sec" id="tre212" hidden></section>
-</div>
-<div id="view"><div class="bar"><button id="volta">← Voltar ao atendimento</button><button class="p" onclick="print()">Imprimir / Salvar PDF</button><span>Clique num quadradinho para marcar ou desmarcar e na descrição do pedido para escrever. Na janela de impressão, escolha a impressora ou “Salvar como PDF”.</span></div><div class="sheet" id="sheet"></div></div>
-<div id="modal"></div><input type="file" id="fImp" accept=".csv,text/csv" hidden><input type="file" id="fRepImp" accept=".json,application/json" hidden>
+<body class="leme">
+<header class="l-topo"><div class="in">
+  <a class="l-marca" href="/admin/documentos/">
+    <span class="selo"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="16" r="5.5"/><circle cx="16" cy="16" r="11.5"/><path d="M16 2v8.5M16 21.5V30M2 16h8.5M21.5 16H30M6.1 6.1l6 6M19.9 19.9l6 6M25.9 6.1l-6 6M12.1 19.9l-6 6"/></svg></span>
+    <span><b>Leme</b><small>Documentos Náuticos · Rei dos Mares</small></span>
+  </a>
+  <span class="l-nuvem" id="lNuvem">Conectando…</span>
+  <a class="l-tbtn cheio" href="/admin/documentos/declaracoes/">🖨️ Emitir documentos</a>
+  <a class="l-tbtn" href="/admin/documentos/modelos/">Modelos em branco</a>
+  <a class="l-tbtn" href="/admin/">Painel</a>
+</div></header>
 
+<div id="l-carregando">Abrindo o Leme…</div>
+
+<div class="l-base" id="lApp" hidden>
+  <aside class="l-lado">
+    <div class="cab">
+      <input type="search" class="l-busca" id="lBusca" placeholder="Nome, CPF, telefone, moto ou barco">
+      <div class="l-filtros">
+        <button class="l-chip on" data-filtro="todos">Todos</button>
+        <button class="l-chip" data-filtro="moto">Motos aquáticas</button>
+        <button class="l-chip" data-filtro="barco">Embarcações</button>
+        <button class="l-chip" data-filtro="venc">Vencendo</button>
+      </div>
+      <button class="l-novo" data-acao="novo">+ Novo cliente</button>
+    </div>
+    <div class="l-lista" id="lLista"></div>
+    <div class="l-rodape" id="lRodape"></div>
+  </aside>
+  <main class="l-main" id="lMain"></main>
 </div>
+<div class="l-toast" id="lToast"></div>
 
 <script type="module">
-// =========================================================
-// Carrega os dados do Firestore, troca o "localStorage" do SIDMAR
-// por um armazenamento compartilhado (SIDLS) e só então inicia o sistema.
-// Cada cliente vira um documento em sidmar_clientes/{id}.
-// =========================================================
-import {
-  configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, writeBatch, serverTimestamp
-} from '/assets/js/firebase.js';
+import { configurado, auth, db, onAuthStateChanged, doc, getDoc } from '/assets/js/firebase.js';
 
-const nuvem = document.getElementById('rdmNuvem');
-const status = (t, c = '') => { nuvem.textContent = t; nuvem.className = 'rdm-nuvem ' + c; };
-const SO_LOCAL = k => k === 'nmdb1_undo' || k === 'nmdb1_backup' || k.startsWith('nmdb1_ilegivel');
-const CHAVE_DB = 'nmdb1';
-
-const mem = new Map();          // valores em memória (o SIDMAR lê daqui)
-let salvoClientes = new Map();  // id -> json já gravado (para gravar só o que mudou)
-let pendentes = new Set(), timer = null, gravando = false;
-
-// Substituto do localStorage usado pelo SIDMAR
-window.SIDLS = {
-  getItem(k) { if (SO_LOCAL(k)) { try { return localStorage.getItem('rdm_' + k); } catch { return null; } } return mem.has(k) ? mem.get(k) : null; },
-  setItem(k, v) {
-    v = String(v);
-    if (SO_LOCAL(k)) { try { localStorage.setItem('rdm_' + k, v); } catch {} return; }
-    mem.set(k, v); pendentes.add(k); agendar();
-  },
-  removeItem(k) { if (SO_LOCAL(k)) { try { localStorage.removeItem('rdm_' + k); } catch {} return; } mem.delete(k); pendentes.add(k); agendar(); },
-};
-
-function agendar() { status('Salvando…', 'salvando'); clearTimeout(timer); timer = setTimeout(gravar, 700); }
-
-async function gravar() {
-  if (gravando) return agendar();
-  gravando = true;
-  const chaves = [...pendentes]; pendentes.clear();
-  try {
-    for (const k of chaves) {
-      if (k === CHAVE_DB) await gravarClientes(mem.get(k));
-      else await setDoc(doc(db, 'sidmar', 'kv'), { [k.replace(/[^\w-]/g, '_')]: mem.has(k) ? mem.get(k) : null, atualizadoEm: serverTimestamp() }, { merge: true });
-    }
-    status('Salvo na nuvem ✓', 'ok');
-  } catch (e) {
-    console.error(e); chaves.forEach(k => pendentes.add(k));
-    status('Erro ao salvar. Tentando de novo…', 'erro'); setTimeout(gravar, 4000);
-  } finally { gravando = false; }
-}
-
-async function gravarClientes(json) {
-  if (!json) return;
-  const dbObj = JSON.parse(json);
-  const atuais = new Map((dbObj.clients || []).map(c => [c.id, JSON.stringify(c)]));
-  const ops = [];
-  atuais.forEach((j, id) => { if (salvoClientes.get(id) !== j) ops.push(['set', id, j]); });
-  salvoClientes.forEach((_, id) => { if (!atuais.has(id)) ops.push(['del', id]); });
-  for (let i = 0; i < ops.length; i += 400) {
-    const b = writeBatch(db);
-    ops.slice(i, i + 400).forEach(([op, id, j]) => {
-      const ref = doc(db, 'sidmar_clientes', String(id));
-      if (op === 'set') { const c = JSON.parse(j); b.set(ref, { json: j, nome: c.p?.nome || '', cpf: c.p?.cpf || '', atualizado: c.atualizado || '' }); }
-      else b.delete(ref);
-    });
-    await b.commit();
-  }
-  const { clients, ...resto } = dbObj;
-  await setDoc(doc(db, 'sidmar', 'meta'), { json: JSON.stringify(resto) }, { merge: true });
-  salvoClientes = atuais;
-}
-
-// grava o que estiver pendente antes de sair
-addEventListener('beforeunload', e => { if (pendentes.size || gravando) { gravar(); e.preventDefault(); e.returnValue = ''; } });
-
-async function carregar() {
-  const [cs, meta, kv] = await Promise.all([getDocs(collection(db, 'sidmar_clientes')), getDoc(doc(db, 'sidmar', 'meta')), getDoc(doc(db, 'sidmar', 'kv'))]);
-  const clients = cs.docs.map(d => { try { return JSON.parse(d.data().json); } catch { return null; } }).filter(Boolean);
-  salvoClientes = new Map(clients.map(c => [c.id, JSON.stringify(c)]));
-  let resto = { v: 1 };
-  try { if (meta.exists()) resto = { ...resto, ...JSON.parse(meta.data().json || '{}') }; } catch {}
-  mem.set(CHAVE_DB, JSON.stringify({ ...resto, clients }));
-  if (kv.exists()) Object.entries(kv.data()).forEach(([k, v]) => { if (k !== 'atualizadoEm' && typeof v === 'string') mem.set(k, v); });
-}
-
-function iniciarSidmar() {
-  return new Promise((ok, falha) => {
-    const s = document.createElement('script');
-    s.src = '/admin/documentos/sidmar.js?v=8';
-    s.onload = ok; s.onerror = falha;
-    document.body.appendChild(s);
-  });
-}
-
-if (!configurado) { document.getElementById('rdm-carregando').textContent = 'Firebase não configurado.'; }
+const msg = t => { document.getElementById('l-carregando').innerHTML = t; };
+if (new URLSearchParams(location.search).has('teste')) { /* testes locais: o teste injeta os dados */ }
+else if (!configurado) msg('Firebase não configurado.');
 else onAuthStateChanged(auth, async u => {
   if (!u) return location.replace('/admin/');
   const ad = await getDoc(doc(db, 'admins', u.uid)).catch(() => null);
   if (!ad?.exists()) return location.replace('/admin/');
   try {
-    await carregar();
-    await sincronizarAlunos();
-    document.getElementById('rdm-carregando').hidden = true;
-    document.getElementById('rdm-app').hidden = false;
-    await iniciarSidmar();
-    status('Salvo na nuvem ✓', 'ok');
-    const { iniciarLeitor } = await import('/admin/documentos/leitor.js?v=3');
-    iniciarLeitor();
-    const { iniciarEncaixe } = await import('/admin/documentos/paginas.js?v=1');
-    iniciarEncaixe();
-    abrirClienteDoEndereco();
-    await iniciarVencimentos();
+    const api = await import('/admin/documentos/leme/nuvem.js?v=1');
+    const { clientes, avisos } = await api.carregarTudo(msg);
+    const mudados = await api.sincronizarAlunos(clientes).catch(e => { console.warn(e); return []; });
+    for (const c of mudados) await api.salvarCliente(c);
+    document.getElementById('l-carregando').hidden = true;
+    document.getElementById('lApp').hidden = false;
+    const { iniciarLeme } = await import('/admin/documentos/leme/app.js?v=1');
+    await iniciarLeme({ api, clientes, avisos });
   } catch (e) {
     console.error(e);
-    document.getElementById('rdm-carregando').innerHTML = 'Não foi possível carregar os cadastros (' + (e.code || e.message) + '). Recarregue a página.';
-    status('Sem conexão', 'erro');
+    msg(e.code === 'permission-denied'
+      ? 'O banco do Leme ainda não foi liberado no Firebase.<br>Publique as regras novas (leme_clientes e leme) e recarregue a página.'
+      : 'Não foi possível abrir o Leme (' + (e.code || e.message) + '). Recarregue a página.');
   }
 });
-
-// Lista única: todo aluno que se cadastrou no site aparece aqui como cliente (sem duplicar).
-// Compara pelo vínculo com a conta do site, pelo e-mail e pelo telefone.
-async function sincronizarAlunos() {
-  const us = await getDocs(collection(db, 'usuarios'));
-  const banco = JSON.parse(mem.get(CHAVE_DB) || '{"clients":[]}');
-  const dig = s => String(s || '').replace(/\D/g, '');
-  const porUid = new Map(banco.clients.filter(c => c.siteUid).map(c => [c.siteUid, c]));
-  const porEmail = new Map(banco.clients.filter(c => c.p?.email).map(c => [String(c.p.email).toLowerCase(), c]));
-  const porTel = new Map(banco.clients.flatMap(c => [dig(c.p?.cel), dig(c.p?.tel)].filter(t => t.length >= 10).map(t => [t, c])));
-  let mudou = false; const agora = new Date().toISOString();
-  us.docs.forEach(d => {
-    const u = d.data(); const em = String(u.email || '').toLowerCase();
-    if (!u.nome || em.endsWith('@reidosmares.com.br')) return; // contas do painel não são alunos
-    let c = porUid.get(d.id) || (em && porEmail.get(em)) || (dig(u.telefone).length >= 10 && porTel.get(dig(u.telefone)));
-    if (c) {
-      // já existe: só liga à conta do site e completa contato vazio
-      let alterou = false; c.p = c.p || {};
-      if (c.siteUid !== d.id) { c.siteUid = d.id; alterou = true; }
-      if (!c.p.email && u.email) { c.p.email = u.email; alterou = true; }
-      if (!c.p.cel && !c.p.tel && u.telefone) { c.p.cel = u.telefone; alterou = true; }
-      if (alterou) { c.atualizado = agora; mudou = true; }
-      return;
-    }
-    banco.clients.push({ id: 'site-' + d.id, siteUid: d.id, criado: agora, atualizado: agora,
-      p: { nome: String(u.nome).toUpperCase(), email: u.email || '', cel: u.telefone || '', nac: 'BRASILEIRO(A)', uf: 'PR', orgao: 'SSP PR' },
-      s: { '212': {}, '211': {} }, equip: { '212': [], '211': [] } });
-    mudou = true;
-  });
-  if (mudou) { mem.set(CHAVE_DB, JSON.stringify(banco)); pendentes.add(CHAVE_DB); agendar(); }
-}
-
-// ---------- avisos de vencimento (seguro, TIE, CHA) no topo da tela ----------
-let avisados = {}, vencMod = null, vencTimer = null;
-async function iniciarVencimentos() {
-  vencMod = await import('/admin/documentos/vencimentos.js?v=2');
-  const st = document.createElement('style'); st.textContent = vencMod.CSS_VENCIMENTOS + '#rdmVenc .venc-caixa{margin:12px 0 0}@media print{#rdmVenc{display:none!important}}'; document.head.appendChild(st);
-  const box = document.createElement('div'); box.id = 'rdmVenc';
-  document.getElementById('sidmar-app').prepend(box);
-  try { const a = await getDoc(doc(db, 'sidmar', 'avisos')); if (a.exists()) { avisados = { ...a.data() }; delete avisados.atualizadoEm; } } catch {}
-  box.addEventListener('click', async e => {
-    const ab = e.target.closest('[data-venc-abrir]');
-    if (ab) { e.preventDefault(); location.hash = 'cliente=' + encodeURIComponent(ab.dataset.vencAbrir); abrirClienteDoEndereco(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    const bt = e.target.closest('[data-venc-avisado]'); if (!bt) return;
-    const k = bt.dataset.vencAvisado, campo = k.replace(/[^\w-]/g, '_');
-    const hoje = new Date().toISOString().slice(0, 10);
-    if (avisados[campo]) delete avisados[campo]; else avisados[campo] = hoje;
-    desenharVencimentos();
-    try { await setDoc(doc(db, 'sidmar', 'avisos'), { [campo]: avisados[campo] || null, atualizadoEm: serverTimestamp() }, { merge: true }); }
-    catch (er) { console.error(er); }
-  });
-  desenharVencimentos();
-}
-function desenharVencimentos() {
-  const box = document.getElementById('rdmVenc'); if (!box || !vencMod) return;
-  let clientes = []; try { clientes = JSON.parse(mem.get(CHAVE_DB) || '{}').clients || []; } catch {}
-  const lista = vencMod.calcularVencimentos(clientes).map(v => ({ ...v, chave: v.chave.replace(/[^\w-]/g, '_') }));
-  box.innerHTML = lista.length ? vencMod.htmlVencimentos(lista, Object.fromEntries(Object.entries(avisados).filter(([, v]) => v))) : '';
-}
-// redesenha quando o cadastro muda
-const _setItem = window.SIDLS.setItem.bind(window.SIDLS);
-window.SIDLS.setItem = (k, v) => { _setItem(k, v); if (k === CHAVE_DB) { clearTimeout(vencTimer); vencTimer = setTimeout(desenharVencimentos, 800); } };
-
-// /admin/documentos/#cliente=ID abre direto o atendimento desse cliente
-document.getElementById('rdmDecl').addEventListener('click', e => {
-  try { const atual = (() => { try { return document.getElementById('atd') && !document.getElementById('atd').hidden ? globalThis.eval('cid') : null; } catch { return null; } })(); const id = atual || (location.hash.match(/cliente=([^&]+)/) || [])[1]; if (id) e.currentTarget.href = '/admin/documentos/declaracoes/#cliente=' + encodeURIComponent(decodeURIComponent(id)); } catch {}
-});
-function abrirClienteDoEndereco() {
-  const m = location.hash.match(/cliente=([^&]+)/); if (!m) return;
-  const id = decodeURIComponent(m[1]).replace(/[^\w-]/g, '');
-  const s = document.createElement('script');
-  s.textContent = `try{ if (DB.clients.some(c => c.id === ${JSON.stringify(id)})) { cid = ${JSON.stringify(id)}; go('atd'); } }catch(e){ console.error(e) }`;
-  document.body.appendChild(s);
-}
 </script>
 </body>
 </html>

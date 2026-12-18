@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Declarações e fichas | Painel Rei dos Mares</title>
+<title>Emitir documentos | Leme · Rei dos Mares</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#06123a">
 <link rel="icon" href="/assets/img/favicon.png" type="image/png">
@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/documentos/declaracoes/declaracoes.css?v=1">
+<link rel="stylesheet" href="/admin/documentos/declaracoes/declaracoes.css?v=2">
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#eef2f7;font-family:'Montserrat',system-ui,sans-serif;color:#0f172a}
@@ -83,9 +83,9 @@
 </head>
 <body>
 <div class="rdm-topo"><div class="in">
-  <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Rei dos Mares<small>Declarações, fichas e atestados</small></span></a>
+  <a class="rdm-marca" href="/admin/"><img src="/assets/img/logo-140.png" alt=""><span>Leme<small>Emitir documentos</small></span></a>
   <div class="rdm-acoes">
-    <a class="rdm-btn" href="/admin/documentos/">← Documentos da Marinha</a>
+    <a class="rdm-btn" href="/admin/documentos/" id="voltaLeme">← Clientes</a>
     <a class="rdm-btn" href="/admin/">Painel</a>
   </div>
 </div></div>
@@ -156,7 +156,7 @@
 
 <script type="module">
 import { configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, serverTimestamp } from '/assets/js/firebase.js';
-import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=1';
+import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=2';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); };
@@ -178,9 +178,9 @@ function opcoesDoc(id, d) {
     if (g.itens.length) o.itens = g.itens;
     if (id === 'req5h' && g.ren.length) o.ren = g.ren;
     if (id === 'req3a') { if (g.cond !== '') o.cond = g.cond === '1'; if (g.alt6 !== '') o.alt6 = g.alt6; if (g.alt7 !== '') o.alt7 = g.alt7; }
-    const cat = OPC.ficha.cat !== '' ? OPC.ficha.cat : d.pr.cat;
+    const cat = OPC.ficha.cat !== '' ? OPC.ficha.cat : d.curso.cat;
     if (g.desc) o.desc = g.desc.toUpperCase();
-    else if (!String(d.pr.desc || '').trim() && OPC.ficha.cat !== '') o.desc = descricaoPedido(cat, OPC.ficha.servs.length ? OPC.ficha.servs : ['0']);
+    else if (!String(d.curso.desc || '').trim() && OPC.ficha.cat !== '') o.desc = descricaoPedido(cat, OPC.ficha.servs.length ? OPC.ficha.servs : ['0']);
   }
   if (id === 'pcha') o.sit = g.sit;
   if (id === 'at211' || id === 'at212') { o.instr = g.instr; if (g.treino) o.treino = g.treino; else o.treino = OPC.data || o.treino; if (g.data) o.data = g.data; else o.data = o.treino; if (id === 'at211') o.horas = g.horas || '06'; }
@@ -358,19 +358,20 @@ $('#addIns').addEventListener('click', () => { lerEscola(); ESCOLA.instrutores.p
 $('#listaIns').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Remover este instrutor?')) return; lerEscola(); ESCOLA.instrutores.splice(+b.dataset.del, 1); desenharEscola(); desenharOpcoes(); gerar(); });
 $('#salvaEsc').addEventListener('click', async () => {
   lerEscola();
-  try { await setDoc(doc(db, 'sidmar', 'declaracoes'), { json: JSON.stringify(ESCOLA), atualizadoEm: serverTimestamp() }, { merge: true }); $('#escSalvo').textContent = 'Salvo ✓'; desenharOpcoes(); toast('Dados da escola salvos.'); }
+  try { await setDoc(doc(db, 'leme', 'escola'), { json: JSON.stringify(ESCOLA), atualizadoEm: serverTimestamp() }, { merge: true }); $('#escSalvo').textContent = 'Salvo ✓'; desenharOpcoes(); toast('Dados da escola salvos.'); }
   catch (e) { console.error(e); $('#escSalvo').textContent = 'Erro ao salvar'; }
 });
 
 // ---------- início ----------
 async function carregar() {
-  const [cs, cfg] = await Promise.all([getDocs(collection(db, 'sidmar_clientes')), getDoc(doc(db, 'sidmar', 'declaracoes')).catch(() => null)]);
-  CLIENTES = cs.docs.map(d => { try { const c = JSON.parse(d.data().json); return { id: String(c.id || d.id), d: dadosCliente(c) }; } catch { return null; } }).filter(Boolean);
+  const [cs, cfg] = await Promise.all([getDocs(collection(db, 'leme_clientes')), getDoc(doc(db, 'leme', 'escola')).catch(() => null)]);
+  CLIENTES = cs.docs.map(d => { try { return { id: d.id, d: dadosCliente({ ...d.data(), id: d.id }) }; } catch { return null; } }).filter(Boolean);
   try { if (cfg && cfg.exists()) ESCOLA = { ...ESCOLA, ...JSON.parse(cfg.data().json || '{}') }; } catch {}
 }
 function iniciarTela() {
   $('#oLocal').placeholder = ESCOLA.local; $('#oUf').placeholder = ESCOLA.uf; $('#oData').value = OPC.data;
-  const m = location.hash.match(/cliente=([^&]+)/); if (m) { const id = decodeURIComponent(m[1]); if (CLIENTES.some(c => c.id === id)) selCli.add(id); }
+  const m = location.hash.match(/cliente=([^&]+)/); if (m) { const id = decodeURIComponent(m[1]); if (CLIENTES.some(c => c.id === id)) { selCli.add(id); $('#voltaLeme').href = '/admin/documentos/#cliente=' + encodeURIComponent(id); } }
+  const md = location.hash.match(/docs=([^&]+)/); if (md) decodeURIComponent(md[1]).split(',').forEach(x => { if (MODELOS.some(mm => mm.id === x)) selMod.add(x); });
   desenharClientes(); desenharModelos(); desenharEscola(); gerar(true);
   document.fonts && document.fonts.ready.then(() => ajustar($('#paginas')));
 }

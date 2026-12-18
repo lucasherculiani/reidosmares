@@ -47,27 +47,24 @@ const partes = v => { const b = dataBR(v).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); 
 const curta = v => { const p = partes(v); return p ? `${p.d}/${String(p.m).padStart(2, '0')}/${p.a.slice(2)}` : dataBR(v); };
 const extenso = v => { const p = partes(v); return p ? `${+p.d} DE ${MESES[p.m - 1]} DE ${p.a}` : dataBR(v); };
 
-// ---------- cadastro → dados usados nos modelos ----------
+// ---------- cadastro do Leme → dados usados nos modelos ----------
 export function dadosCliente(c) {
-  const p = (c && c.p) || {};
-  const U = k => String(p[k] == null ? '' : p[k]).trim().toUpperCase();
+  const p = (c && c.pessoa) || {}, en = (c && c.endereco) || {}, ch = (c && c.cha) || {}, cn = (c && c.cnh) || {}, cu = (c && c.curso) || {};
+  const U = v => String(v == null ? '' : v).trim().toUpperCase();
   const cepF = s => { const d = String(s || '').replace(/\D/g, ''); return d.length == 8 ? `${d.slice(0, 2)}.${d.slice(2, 5)}-${d.slice(5)}` : String(s || '').trim(); };
-  const sexo = (() => { const s = String(p.sexo == null ? '' : p.sexo).trim(); if (s === '0' || /^m/i.test(s)) return 'MASCULINO'; if (s === '1' || /^f/i.test(s)) return 'FEMININO'; return s.toUpperCase(); })();
+  const sexo = p.sexo === 'M' ? 'MASCULINO' : p.sexo === 'F' ? 'FEMININO' : '';
   const pj = String(p.cpf || '').replace(/\D/g, '').length > 11;
-  const nac = (() => { const s = U('nac'); if (pj && !s) return ''; if (!s || /BRASIL/.test(s)) return 'BRASILEIRA'; return s; })();
-  const equip = [];
-  ['212', '211'].forEach(k => (((c && c.equip) || {})[k] || []).forEach(e => {
-    const x = e.data || {}; const nome = String(x.nomeM || x.nomeE || '').trim().toUpperCase(), insc = String(x.insc || '').trim().toUpperCase();
-    if (nome || insc) equip.push({ id: e.id, tipo: k, nome, insc });
-  }));
-  ['212', '211'].forEach(k => { const x = ((c && c.s) || {})[k] || {}; const nome = String(x.nomeM || x.nomeE || '').trim().toUpperCase(), insc = String(x.insc || '').trim().toUpperCase(); if ((nome || insc) && !equip.some(q => q.nome == nome && q.insc == insc)) equip.push({ id: 'leg' + k, tipo: k, nome, insc }); });
+  const nac = (() => { const s = U(p.nacionalidade); if (pj && !s) return ''; if (!s || /BRASIL/.test(s)) return pj ? s : 'BRASILEIRA'; return s; })();
+  const equip = ((c && c.frota) || []).filter(f => f.nome || f.inscricao)
+    .sort((a, b) => (a.tipo === 'moto' ? 0 : 1) - (b.tipo === 'moto' ? 0 : 1))
+    .map(f => ({ id: f.id, tipo: f.tipo === 'moto' ? '212' : '211', nome: U(f.nome), insc: U(f.inscricao) }));
   return {
-    id: c && c.id, nome: U('nome'), cpf: String(p.cpf || '').trim(), ident: U('ident'), orgao: U('orgao'), dataEm: dataBR(p.dataEm),
-    nasc: dataBR(p.nasc), sexo, nac, nat: U('nat'), cel: String(p.cel || p.tel || '').trim(), tel: String(p.tel || '').trim(),
-    email: String(p.email || '').trim().toLowerCase(), rua: U('rua'), num: U('num'), compl: U('compl'), bairro: U('bairro'),
-    cidade: U('cidade'), uf: U('uf'), cep: cepF(p.cep), chaNum: U('chaNum'), chaCat: U('chaCat'), chaEm: dataBR(p.chaEm),
-    cnhNum: U('cnhNum'), cnhVal: dataBR(p.cnhVal), equip,
-    pr: { cat: p.prCat, ficha: p.prFicha, req: p.prReq, ren: p.prRen, mta: p.prMta, cond: p.prMtaCond, alt: p.prMtaAlt, desc: p.prDesc, escola: p.prEscola },
+    id: c && c.id, nome: U(p.nome), cpf: String(p.cpf || '').trim(), ident: U(p.rg), orgao: U(p.rgOrgao), dataEm: dataBR(p.rgEmissao),
+    nasc: dataBR(p.nascimento), sexo, nac, nat: U(p.naturalidade), cel: String(p.celular || p.telefone || '').trim(), tel: String(p.telefone || '').trim(),
+    email: String(p.email || '').trim().toLowerCase(), rua: U(en.logradouro), num: U(en.numero), compl: U(en.complemento), bairro: U(en.bairro),
+    cidade: U(en.cidade), uf: U(en.uf), cep: cepF(en.cep), chaNum: U(ch.numero), chaCat: U(ch.categoria), chaEm: dataBR(ch.emissao),
+    cnhNum: U(cn.numero), cnhVal: dataBR(cn.validade), equip,
+    curso: { cat: cu.categoria == null ? '' : String(cu.categoria), servs: (cu.servicos || []).map(String), escola: cu.escola || '', req: (cu.req5h || []).map(String), ren: (cu.req5hRen || []).map(String), mta: (cu.req3a || []).map(String), conduz: cu.conduz !== false, cred: cu.credenciamento == null ? '' : String(cu.credenciamento), desc: cu.descricao || '', sitCha: cu.situacaoCha == null ? '0' : String(cu.situacaoCha) },
   };
 }
 
@@ -98,15 +95,14 @@ export function descricaoPedido(cat, servs) {
 // opções iniciais de cada documento a partir do cadastro
 export function opcoesIniciais(id, d, e) {
   const hoje = new Date(); const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-  const fsMap = { 0: 0, 1: 1, 2: 3, 3: 4 }; // serviços da ficha no cadastro (PROVA, RENOVAÇÃO, CONCESSÃO, INCLUSÃO) → modelo
-  const cat = d.pr.cat === '' || d.pr.cat == null ? '' : String(d.pr.cat);
-  const servs = lista(d.pr.ficha).map(i => fsMap[i]).filter(x => x != null).map(String);
+  const cu = d.curso, servs = cu.servs.length ? cu.servs : ['0'];
+  const desc = cu.desc || descricaoPedido(cu.cat, servs);
   const base = { data: iso };
   switch (id) {
-    case 'ficha': { const sv = servs.length ? servs : ['0']; return { ...base, cat, servs: sv, escola: sv.includes('0') ? (d.pr.escola || e.escolaFicha) : '' }; }
-    case 'req5h': return { ...base, itens: lista(d.pr.req).map(i => String(+i + 1)), ren: lista(d.pr.ren).map(i => 'ABC'[+i] || i), desc: d.pr.desc || descricaoPedido(cat, servs) };
-    case 'req3a': return { ...base, itens: lista(d.pr.mta).map(i => String(+i + 1)), cond: d.pr.cond == null || d.pr.cond === '' || String(d.pr.cond) === '0' || /sim/i.test(d.pr.cond), alt6: '', alt7: '', desc: d.pr.desc || descricaoPedido(cat, servs) || 'CONCESSÃO DE MOTONAUTA' };
-    case 'pcha': return { ...base, sit: '0' };
+    case 'ficha': return { ...base, cat: cu.cat, servs, escola: servs.includes('0') ? (cu.escola || e.escolaFicha) : cu.escola };
+    case 'req5h': return { ...base, itens: cu.req, ren: cu.ren, desc };
+    case 'req3a': return { ...base, itens: cu.mta, cond: cu.conduz, alt6: cu.mta.includes('6') ? cu.cred : '', alt7: cu.mta.includes('7') ? cu.cred : '', desc: cu.desc || descricaoPedido(cu.cat, servs) || 'CONCESSÃO DE MOTONAUTA' };
+    case 'pcha': return { ...base, sit: cu.sitCha };
     case 'ptie': return { ...base, equip: d.equip[0] ? d.equip[0].id : '' };
     case 'at211': return { ...base, treino: iso, instr: '0', horas: '06' };
     case 'at212': return { ...base, treino: iso, instr: '0' };

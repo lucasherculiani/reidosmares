@@ -1,5 +1,5 @@
 /* =========================================================
-   Vencimentos dos documentos dos clientes (Documentos da Marinha)
+   Vencimentos dos documentos dos clientes (Leme · Documentos Náuticos)
    - Seguro obrigatório (DPEM): validade da apólice, todo ano
    - TIE da embarcação / moto aquática: "TIE válido até" (5 anos)
    - CHA: "CHA válida até" ou, se vazio, emissão + 10 anos
@@ -15,37 +15,30 @@ const somaAnos = (d, n) => { if (!d) return null; const x = new Date(d); x.setFu
 const br = d => d.toLocaleDateString('pt-BR');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function equipamentos(c, s) {
-  if (c.equip && Array.isArray(c.equip[s]) && c.equip[s].length) return c.equip[s];
-  const d = c.s && c.s[s];
-  return d && Object.keys(d).length ? [{ id: 'cad', data: d }] : [];
-}
-
-/** Lista de documentos vencendo (até 45 dias) ou vencidos recentemente. */
+/** Lista de documentos vencendo (até 45 dias) ou vencidos recentemente. Recebe clientes do Leme. */
 export function calcularVencimentos(clientes, hoje = new Date()) {
   const zero = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   const lista = [];
-  const add = (c, tipo, equip, equipId, data) => {
+  const add = (c, tipo, equip, itemId, data) => {
     if (!data) return;
     const dias = Math.round((data - zero) / 86400000);
     if (dias > DIAS_AVISO || dias < -DIAS_ATRAS) return;
-    const p = c.p || {};
+    const p = c.pessoa || {};
     lista.push({
-      chave: `${c.id}|${tipo}|${equipId}|${iso(data)}`, tipo, equip, dias, data, dataBR: br(data),
-      clienteId: c.id, cliente: p.nome || 'Cliente sem nome', telefone: p.cel || p.tel || '',
+      chave: `${c.id}_${tipo.split(' ')[0]}_${itemId}_${iso(data)}`.replace(/[^\w-]/g, '_'), tipo, equip, dias, data, dataBR: br(data),
+      clienteId: c.id, cliente: p.nome || 'Cliente sem nome', telefone: p.celular || p.telefone || '',
     });
   };
   (clientes || []).forEach(c => {
-    if (!c || !c.p) return;
-    add(c, 'CHA (habilitação náutica)', '', 'pessoa', lerData(c.p.chaVal) || somaAnos(lerData(c.p.chaEm), 10));
-    [['212', 'nomeM', 'Moto aquática'], ['211', 'nomeE', 'Embarcação']].forEach(([s, campo, padrao]) => {
-      equipamentos(c, s).forEach(e => {
-        const d = e.data || {};
-        const nome = d[campo] ? `${padrao} ${d[campo]}` : padrao;
-        add(c, 'Seguro obrigatório', nome, `${s}-${e.id}`, lerData(d.apolV));
-        add(c, 'TIE (documento da embarcação)', nome, `${s}-${e.id}`, lerData(d.tieVal));
-        add(c, 'Pirotécnicos (sinalizadores)', nome, `${s}-${e.id}`, lerData(d.piroVal));
-      });
+    if (!c || !c.pessoa) return;
+    const cha = c.cha || {};
+    add(c, 'CHA (habilitação náutica)', '', 'pessoa', lerData(cha.validade) || somaAnos(lerData(cha.emissao), 10));
+    (c.frota || []).forEach(f => {
+      const padrao = f.tipo === 'barco' ? 'Embarcação' : 'Moto aquática';
+      const nome = f.nome ? `${padrao} ${f.nome}` : padrao;
+      add(c, 'Seguro obrigatório', nome, f.id, lerData(f.seguroValidade));
+      add(c, 'TIE (documento da embarcação)', nome, f.id, lerData(f.tieValidade));
+      add(c, 'Pirotécnicos (sinalizadores)', nome, f.id, lerData(f.pirotecnicosValidade));
     });
   });
   return lista.sort((a, b) => a.dias - b.dias);
@@ -76,7 +69,7 @@ export function htmlVencimentos(lista, avisados = {}, { linkCadastro = id => `/a
     <div class="venc-topo"><b>⚠️ Vencimentos dos próximos ${DIAS_AVISO} dias</b>
       <span>${pend.length ? `${pend.length} para avisar` : 'Nenhum aviso pendente'}${feitos.length ? ` · ${feitos.length} já avisado${feitos.length === 1 ? '' : 's'}` : ''}</span></div>
     ${mostrar.length ? `<ul class="venc-lista">${mostrar.map(v => linha(v, false)).join('')}</ul>` : '<p class="venc-vazio">Nenhum seguro, TIE, pirotécnico ou CHA vencendo agora.</p>'}
-    ${limite && pend.length > limite ? `<p class="venc-mais">+ ${pend.length - limite} aviso(s). <a href="/admin/documentos/">Ver todos nos Documentos da Marinha</a></p>` : ''}
+    ${limite && pend.length > limite ? `<p class="venc-mais">+ ${pend.length - limite} aviso(s). <a href="/admin/documentos/">Ver todos no Leme</a></p>` : ''}
     ${!limite && feitos.length ? `<details class="venc-feitos"><summary>Ver os já avisados (${feitos.length})</summary><ul class="venc-lista">${feitos.map(v => linha(v, true)).join('')}</ul></details>` : ''}
     <p class="venc-nota">Seguro obrigatório: validade da apólice · TIE: campo "TIE válido até" (5 anos) · Pirotécnicos: campo "Pirotécnicos válidos até" · CHA: "CHA válida até" ou emissão + 10 anos.</p>
   </div>`;
