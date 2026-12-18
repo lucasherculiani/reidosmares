@@ -545,7 +545,10 @@ async function importar(dados) {
   if (!Array.isArray(sims) || !sims.length || !sims[0].questoes) throw new Error('formato não reconhecido');
   const ordemCats = [];
   sims.forEach(s => { if (!ordemCats.includes(s.categoria)) ordemCats.push(s.categoria); });
-  const mapa = new Map(catalogo.itens.map(i => [i.id, i]));
+  // substituir: o banco novo toma o lugar de todos os simulados publicados
+  const substituir = !!dados.substituir;
+  const antigos = substituir ? catalogo.itens.map(i => i.id) : [];
+  const mapa = substituir ? new Map() : new Map(catalogo.itens.map(i => [i.id, i]));
   let feitos = 0;
   for (let i = 0; i < sims.length; i += 15) {
     const b = writeBatch(db);
@@ -565,9 +568,10 @@ async function importar(dados) {
     prog.innerHTML = `<div class="aviso info">Enviando… ${feitos} de ${sims.length} simulados</div>`;
   }
   const itens = [...mapa.values()].sort((a, b) => a.ordem - b.ordem);
-  const categorias = [...new Set([...ordemCats, ...catalogo.categorias])].filter(k => itens.some(i => i.categoria === k));
+  const categorias = (substituir ? ordemCats : [...new Set([...ordemCats, ...catalogo.categorias])]).filter(k => itens.some(i => i.categoria === k));
   await setDoc(doc(db, 'meta', 'catalogo'), { categorias, itens, atualizadoEm: serverTimestamp() });
   catalogo = { categorias, itens };
+  for (const id of antigos.filter(id => !mapa.has(id))) { await deleteDoc(doc(db, 'simulados', id)); }
   prog.innerHTML = `<div class="aviso ok">Pronto! ${sims.length} simulados importados.</div>`;
   setTimeout(() => banco(), 1800);
 }
