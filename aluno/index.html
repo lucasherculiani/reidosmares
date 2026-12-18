@@ -239,7 +239,7 @@ function telaDesempenho() {
   const c = document.getElementById('conteudo');
   const feitos = resultados.length;
   const media = feitos ? Math.round(resultados.reduce((s, r) => s + r.acertos / r.total, 0) / feitos * 100) : 0;
-  const unicos = new Set(resultados.map(r => r.simuladoId)).size;
+  const unicos = new Set(resultados.map(r => r.simuladoId).filter(id => catalogo.itens.some(i => i.id === id))).size;
   const porCat = {};
   resultados.forEach(r => { (porCat[r.categoria] ||= []).push(r.acertos / r.total); });
   c.innerHTML = `
