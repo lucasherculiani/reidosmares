@@ -2,7 +2,6 @@
 
 ## Endereços
 - **Site:** https://reidosmares.com.br/
-- **Simulados grátis:** https://reidosmares.com.br/gratis/
 - **Área do aluno:** https://reidosmares.com.br/aluno/
 - **Apostila (só Premium):** https://reidosmares.com.br/aluno/apostila/
 - **Painel da escola:** https://reidosmares.com.br/admin/
@@ -14,7 +13,6 @@
 - **Dados:** Firebase (login por e-mail e senha + banco Firestore).
 - **Banco de questões Premium:** fica **só no Firestore**, nunca neste repositório. As regras em `firestore.rules` entregam as questões apenas para aluno Premium ativo ou administrador.
 - **Apostila:** o texto fica **só no Firestore** (coleção `apostila`, liberada para Premium e administradores). As figuras ficam em `assets/apostila/img/`. Para publicar ou atualizar, no painel abra **Banco de questões** e escolha o arquivo `apostila-rei-dos-mares.json`. A página não tem impressão nem PDF: a impressão é bloqueada e mostra só um aviso.
-- **Simulados grátis:** `assets/data/gratis.json` (3 testes de 10 questões, públicos).
 
 ## Atualizar o site
 Peça a alteração ao Claude. Ele altera o código e envia para o GitHub, que publica sozinho.
@@ -30,8 +28,8 @@ No painel (/admin), aba **Alunos**, clique em **Premium** e escolha o período.
 | Caminho | O que é |
 |---|---|
 | `index.html` + `assets/css/inicio.css` | Página inicial |
-| `gratis/` | 3 simulados grátis com chamada para o Premium |
-| `aluno/` | Cadastro, login, simulados por categoria e desempenho |
+| `gratis/` | endereço antigo: redireciona para a página inicial |
+| `aluno/` | Login dos alunos matriculados (conta criada pela escola), simulados por categoria e desempenho |
 | `aluno/apostila/` + `assets/js/apostila.js` + `assets/css/apostila.css` | Leitor da apostila (só na tela, sem impressão) |
 | `admin/` | Painel da escola: alunos, Premium, resultados, banco e oferta |
 | `assets/js/escola.js` | Telefone, Instagram, topo e rodapé (dados da escola em um só lugar) |

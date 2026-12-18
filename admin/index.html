@@ -577,7 +577,7 @@ function config() {
   const c = document.getElementById('c');
   const v = k => esc(cfg[k] ?? CONFIG_PADRAO[k] ?? '');
   c.innerHTML = `<div class="dois"><div class="bloco"><h3>Oferta Premium</h3>
-    <p class="mini">Esses textos aparecem no fim dos simulados grátis e para quem ainda não é Premium.</p>
+    <p class="mini">Os simulados grátis foram retirados do site: hoje o acesso é liberado pela escola na matrícula. Estes textos ficam guardados caso voltem a ser usados.</p>
     <div class="campo"><label>Preço (como deve aparecer)</label><input id="precoTexto" value="${v('precoTexto')}" placeholder="R$ 49,90"></div>
     <div class="campo"><label>Validade (texto)</label><input id="validadeTexto" value="${v('validadeTexto')}" placeholder="acesso por 6 meses"></div>
     <div class="campo"><label>Título da oferta</label><input id="ofertaTitulo" value="${v('ofertaTitulo')}"></div>
