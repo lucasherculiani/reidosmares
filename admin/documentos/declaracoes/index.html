@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/documentos/declaracoes/declaracoes.css?v=2">
+<link rel="stylesheet" href="/admin/documentos/declaracoes/declaracoes.css?v=3">
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#eef2f7;font-family:'Montserrat',system-ui,sans-serif;color:#0f172a}
@@ -49,6 +49,8 @@
   .mod input{margin-top:2px;accent-color:#0b5bd3}
   .mod b{display:block}
   .mod span{color:#64748b;font-size:.7rem}
+  .grupo{font-size:.72rem;font-weight:700;color:#0b3a8c;margin:8px 2px 0;text-transform:uppercase;letter-spacing:.03em}
+  .dica{font-size:.7rem;color:#64748b;margin:6px 0 0}
   .linha2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .linha3{display:grid;grid-template-columns:2fr 1fr;gap:8px}
   .opt{border-top:1px dashed #e2e8f0;margin-top:10px;padding-top:6px}
@@ -156,7 +158,7 @@
 
 <script type="module">
 import { configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, serverTimestamp } from '/assets/js/firebase.js';
-import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=2';
+import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=3';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); };
@@ -168,7 +170,7 @@ const selCli = new Set(), selMod = new Set();
 let editado = false;
 
 // ---------- ajustes globais (vazio = usa o cadastro) ----------
-const OPC = { local: '', uf: '', data: hojeISO(), ficha: { cat: '', servs: [], escola: '' }, req5h: { itens: [], ren: [], desc: '' }, req3a: { itens: [], cond: '', alt6: '', alt7: '', desc: '' }, pcha: { sit: '0' }, ptie: {}, at211: { treino: '', instr: '0', horas: '06', data: '' }, at212: { treino: '', instr: '0', data: '' } };
+const OPC = { local: '', uf: '', data: hojeISO(), ficha: { cat: '', servs: [], escola: '' }, req5h: { itens: [], ren: [], desc: '' }, req3a: { itens: [], cond: '', alt6: '', alt7: '', desc: '' }, pcha: { sit: '0' }, ptie: {}, at211: { treino: '', instr: '0', horas: '06', data: '' }, at212: { treino: '', instr: '0', data: '' }, item: '0' };
 
 function opcoesDoc(id, d) {
   const o = opcoesIniciais(id, d, ESCOLA), g = OPC[id] || {};
@@ -183,6 +185,8 @@ function opcoesDoc(id, d) {
     else if (!String(d.curso.desc || '').trim() && OPC.ficha.cat !== '') o.desc = descricaoPedido(cat, OPC.ficha.servs.length ? OPC.ficha.servs : ['0']);
   }
   if (id === 'pcha') o.sit = g.sit;
+  if ('item' in o) o.item = OPC.item || '0';
+  if (id === 'cha3d') o.sit = OPC.pcha.sit;
   if (id === 'at211' || id === 'at212') { o.instr = g.instr; if (g.treino) o.treino = g.treino; else o.treino = OPC.data || o.treino; if (g.data) o.data = g.data; else o.data = o.treino; if (id === 'at211') o.horas = g.horas || '06'; }
   return o;
 }
@@ -196,7 +200,8 @@ function desenharClientes() {
   $('#nCli').textContent = selCli.size;
 }
 function desenharModelos() {
-  $('#listaMod').innerHTML = MODELOS.map(m => `<label class="mod${selMod.has(m.id) ? ' on' : ''}"><input type="checkbox" data-mod="${m.id}"${selMod.has(m.id) ? ' checked' : ''}><div><b>${m.nome}</b><span>${m.sub}</span></div></label>`).join('');
+  const TIT = { cha: '🎓 Habilitação e curso', moto: '🌊 Moto aquática · NORMAM-212', barco: '⛵ Embarcação · NORMAM-211', outros: 'Outros' }; let gAnt = null;
+  $('#listaMod').innerHTML = MODELOS.map(m => { const g = m.grupo || 'cha'; const cab = g !== gAnt ? `<div class="grupo">${TIT[g] || ''}</div>` : ''; gAnt = g; return cab + `<label class="mod${selMod.has(m.id) ? ' on' : ''}"><input type="checkbox" data-mod="${m.id}"${selMod.has(m.id) ? ' checked' : ''}><div><b>${m.nome}</b><span>${m.sub}</span></div></label>`; }).join('');
   $('#nMod').textContent = selMod.size;
   desenharOpcoes();
 }
@@ -217,6 +222,10 @@ function desenharOpcoes() {
     <label class="lb">Serviço marcado (nenhum = do cadastro)</label>${chks('req3a.itens', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1]), OPC.req3a.itens)}
     <label class="lb">“Declaro que conduzo ou já conduzi Moto Aquática”</label>${sel('req3a.cond', [['', '— do cadastro —'], ['1', 'Marcar com X'], ['0', 'Deixar sem X']], OPC.req3a.cond)}
     <label class="lb">Descrição do pedido (em branco = automática)</label><input type="text" data-opc="req3a.desc" value="${esc(OPC.req3a.desc)}" placeholder="Ex.: CONCESSÃO DE MOTONAUTA"></div>`;
+  if (MODELOS.some(m => ((m.grupo && m.id !== 'ptie') || m.id === 'cha3d') && selMod.has(m.id))) h += `<div class="opt"><h3>Formulários de moto aquática e embarcação</h3>
+    <label class="lb">Qual moto ou embarcação do cliente</label>${sel('item', [['0', '1ª cadastrada'], ['1', '2ª cadastrada'], ['2', '3ª cadastrada']], OPC.item)}
+    <p class="dica">Os dados de compra, comprador, co-proprietário, capitania e o serviço pedido vêm da aba “Transferência e serviços” do Leme.</p></div>`;
+  if (selMod.has('cha3d') && !selMod.has('pcha')) h += `<div class="opt"><h3>Declaração da CHA de Motonauta (3-D)</h3><label class="lb">A CHA foi</label>${sel('pcha.sit', SITUACOES_CHA.map((s, i) => [i, s]), OPC.pcha.sit)}</div>`;
   if (selMod.has('pcha')) h += `<div class="opt"><h3>Declaração da CHA (5-D)</h3><label class="lb">A CHA foi</label>${sel('pcha.sit', SITUACOES_CHA.map((s, i) => [i, s]), OPC.pcha.sit)}</div>`;
   if (selMod.has('at211')) h += `<div class="opt"><h3>Atestado Arrais-Amador (5-E)</h3>
     <div class="linha2"><div><label class="lb">Data do treinamento</label><input type="date" data-opc="at211.treino" value="${esc(OPC.at211.treino)}"></div><div><label class="lb">Data de emissão</label><input type="date" data-opc="at211.data" value="${esc(OPC.at211.data)}"></div></div>
@@ -333,6 +342,7 @@ $('#opcMods').addEventListener('input', e => { if (e.target.type === 'text') ler
 function lerOpc(e) {
   const el = e.target, k = el.dataset.opc; if (!k) return;
   const [doc, campo] = k.split('.');
+  if (!campo) { OPC[doc] = el.value; gerar(); return; }
   if (el.type === 'checkbox') OPC[doc][campo] = $$(`[data-opc="${k}"]:checked`).map(x => x.value);
   else OPC[doc][campo] = el.value;
   el.type === 'text' ? agendarGerar() : gerar();

@@ -32,6 +32,10 @@ No painel (/admin), aba **Alunos**, clique em **Premium** e escolha o período.
 | `aluno/` | Login dos alunos matriculados (conta criada pela escola), simulados por categoria e desempenho |
 | `aluno/apostila/` + `assets/js/apostila.js` + `assets/css/apostila.css` | Leitor da apostila (só na tela, sem impressão) |
 | `admin/` | Painel da escola: alunos, Premium, resultados, banco e oferta |
+| `admin/documentos/` | Leme · Documentos Náuticos: cadastro de clientes, motos e embarcações |
+| `admin/documentos/declaracoes/` | Emitir documentos: preenche os modelos com o cadastro, edita na tela e imprime ou gera PDF |
+| `admin/documentos/declaracoes/oficiais.js` | Anexos da NORMAM-211 e 212 (BDMOTO, BSADE, 2-A, 2-C, transferências, construção, perda de documento, 3-D) gerados a partir do PDF oficial da Marinha |
+| `admin/documentos/modelos/` | Modelos em branco para imprimir |
 | `assets/js/escola.js` | Telefone, Instagram, topo e rodapé (dados da escola em um só lugar) |
 | `assets/js/firebase.js` | Configuração única do Firebase |
 | `assets/js/quiz.js` | Motor dos simulados com correção na hora |

@@ -4,7 +4,7 @@
    ========================================================================= */
 import { vazio, completar, novoItemFrota, novoId, textoBusca, dataBR, dig } from './modelo.js?v=2';
 import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from './vencimentos.js?v=1';
-import { CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido } from '/admin/documentos/declaracoes/modelos.js?v=2';
+import { CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido } from '/admin/documentos/declaracoes/modelos.js?v=3';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -192,7 +192,11 @@ function conteudoAba() {
   if (aba === 'processos') return `
     <p class="l-dica" style="padding:18px 20px 0;margin:0">Dados usados nos documentos de inscrição, transferência de propriedade e serviços do TIE. Preencha só o que o processo pedir.</p>
     <div class="l-sec"><h3>🌊 Moto aquática (NORMAM-212)</h3>${grade(c.processos.moto, F_PROC, ' data-proc="moto"')}<div style="margin-top:10px">${grade(c.processos.moto, F_PROC_MOTO, ' data-proc="moto"')}</div></div>
-    <div class="l-sec"><h3>⛵ Embarcação (NORMAM-211)</h3>${grade(c.processos.barco, F_PROC, ' data-proc="barco"')}<div style="margin-top:10px">${grade(c.processos.barco, F_PROC_BARCO, ' data-proc="barco"')}</div></div>`;
+    <div class="l-sec"><h3>⛵ Embarcação (NORMAM-211)</h3>${grade(c.processos.barco, F_PROC, ' data-proc="barco"')}<div style="margin-top:10px">${grade(c.processos.barco, F_PROC_BARCO, ' data-proc="barco"')}</div></div>
+    <div class="l-sec"><h3>🖨️ Formulários oficiais</h3><div class="l-acoes">
+      <a class="l-btn p" href="${linkDocs(c, 'req2a,bdmoto')}">Moto: requerimento + BDMOTO</a><a class="l-btn" href="${linkDocs(c, 'aut212,com212')}">Moto: transferência</a>
+      <a class="l-btn p" href="${linkDocs(c, 'req2c,bsade')}">Embarcação: requerimento + BSADE</a><a class="l-btn" href="${linkDocs(c, 'aut211,com211')}">Embarcação: transferência</a>
+      <a class="l-btn" href="${linkDocs(c, 'proc')}">Procuração</a></div></div>`;
   return `<div class="l-sec"><h3>Observações internas</h3>${grade(c, [['obs', 'Anotações sobre o cliente (não saem nos documentos)', { w: 6, t: 'area' }]])}</div>`;
 }
 

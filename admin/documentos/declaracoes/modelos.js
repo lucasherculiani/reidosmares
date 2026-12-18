@@ -5,6 +5,8 @@
    e os dados da escola (e) e devolve uma lista de páginas em HTML.
    ========================================================================= */
 
+import { OFICIAIS } from './oficiais.js?v=1';
+
 export const MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
 // ---------- utilitários ----------
@@ -63,7 +65,8 @@ export function dadosCliente(c) {
     nasc: dataBR(p.nascimento), sexo, nac, nat: U(p.naturalidade), cel: String(p.celular || p.telefone || '').trim(), tel: String(p.telefone || '').trim(),
     email: String(p.email || '').trim().toLowerCase(), rua: U(en.logradouro), num: U(en.numero), compl: U(en.complemento), bairro: U(en.bairro),
     cidade: U(en.cidade), uf: U(en.uf), cep: cepF(en.cep), chaNum: U(ch.numero), chaCat: U(ch.categoria), chaEm: dataBR(ch.emissao),
-    cnhNum: U(cn.numero), cnhVal: dataBR(cn.validade), equip,
+    cnhNum: U(cn.numero), cnhVal: dataBR(cn.validade), equip, rep: U(p.representante),
+    frota: (c && c.frota) || [], proc: (c && c.processos) || { moto: {}, barco: {} },
     curso: { cat: cu.categoria == null ? '' : String(cu.categoria), servs: (cu.servicos || []).map(String), escola: cu.escola || '', req: (cu.req5h || []).map(String), ren: (cu.req5hRen || []).map(String), mta: (cu.req3a || []).map(String), conduz: cu.conduz !== false, cred: cu.credenciamento == null ? '' : String(cu.credenciamento), desc: cu.descricao || '', sitCha: cu.situacaoCha == null ? '0' : String(cu.situacaoCha) },
   };
 }
@@ -106,7 +109,7 @@ export function opcoesIniciais(id, d, e) {
     case 'ptie': return { ...base, equip: d.equip[0] ? d.equip[0].id : '' };
     case 'at211': return { ...base, treino: iso, instr: '0', horas: '06' };
     case 'at212': return { ...base, treino: iso, instr: '0' };
-    default: return base;
+    default: return OFICIAIS_IDS.has(id) || id === 'proc' ? { ...base, item: '0' } : base;
   }
 }
 
@@ -653,14 +656,119 @@ function atestado212(d, o, e) {
   return [pag1, pag2, pag3];
 }
 
+
+/* =========================================================================
+   FORMULÁRIOS OFICIAIS DA NORMAM-211 E NORMAM-212 (anexos em vigor)
+   O texto e as linhas vêm do anexo oficial (oficiais.js); aqui só entram os
+   dados do cadastro. Moto aquática usa a 1ª moto do cliente; embarcação, a
+   1ª embarcação (ou a escolhida em "Moto ou embarcação").
+   ========================================================================= */
+const OFICIAIS_IDS = new Set(Object.keys(OFICIAIS));
+function itemDe(d, tipo, o) {
+  const lst = (d.frota || []).filter(f => f.tipo === tipo);
+  const todos = lst.length ? lst : (d.frota || []);
+  return todos[+(o.item || 0)] || todos[0] || {};
+}
+function valoresOficiais(d, o, e, tipo) {
+  const U = v => String(v == null ? '' : v).trim().toUpperCase();
+  const it = itemDe(d, tipo === 'moto' ? 'moto' : 'barco', o);
+  const pr = (d.proc && d.proc[tipo]) || {};
+  const dataDoc = pr.dataDocumento ? dataBR(pr.dataDocumento) : dataBR(o.data);
+  const pd = partes(dataDoc) || { d: '', m: 0, a: '' };
+  const localAss = U(pr.localAssinatura) || [o.local, o.uf].filter(Boolean).join(' - ');
+  const ends = [d.rua + (d.num ? ', ' + d.num : ''), d.compl].filter(Boolean).join(' - ');
+  const v = {
+    nome: d.nome, cpf: d.cpf, ident: d.ident, identTipo: d.ident ? 'RG' : '', orgao: d.orgao, dataEm: d.dataEm, nasc: d.nasc, nac: d.nac, nat: d.nat,
+    cel: d.cel, tel: d.tel || d.cel, email: d.email, rua: d.rua, num: d.num, compl: d.compl, bairro: d.bairro, cidade: d.cidade, uf: d.uf, cep: d.cep,
+    endereco: ends, endereco1: [d.rua, d.num].filter(Boolean).join(', '), endereco2: [d.num ? 'Nº ' + d.num : '', d.compl].filter(Boolean).join(' - '),
+    enderecoCompleto: ends, cidadeUf: [d.cidade, d.uf].filter(Boolean).join('/'), chaNum: d.chaNum, chaEm: d.chaEm,
+    cap: U(pr.capitania), local: localAss.split(/\s*[-,\/]\s*/)[0] || localAss, localUf: localAss, data: dataDoc, localData: [localAss, dataDoc].filter(Boolean).join(', '),
+    dia: pd.d, mesNome: pd.m ? MESES[pd.m - 1] : '', ano: pd.a, ano2: String(pd.a).slice(2), obs: '',
+    'e.nome': U(it.nome), 'e.insc': U(it.inscricao), 'e.comp': it.comprimento ? String(it.comprimento).replace('.', ',') + (/m/i.test(it.comprimento) ? '' : ' M') : '',
+    'e.casco': U(it.casco), 'e.ano': U(it.ano), 'e.lot': U(it.lotacao), 'e.nf': U(it.notaFiscal), 'e.dataVenda': dataBR(it.dataCompra), 'e.localVenda': U(it.localCompra),
+    'e.vendedor': U(it.vendedor), 'e.vendedorDoc': U(it.vendedorDoc), 'e.valor': U(it.valorCompra), 'e.tipo': U(it.tipoEmbarcacao), 'e.ativ': U(it.atividade),
+    'e.class': U(it.classificacao), 'e.area': U(it.areaNavegacao), 'e.boca': U(it.boca), 'e.pontal': U(it.pontal), 'e.trip': U(it.tripulantes), 'e.pass': U(it.passageiros),
+    'e.mat': U(it.materialCasco), 'e.cor': U(it.cor), 'e.contorno': U(it.contorno), 'e.arqB': U(it.arqueacaoBruta), 'e.arqL': U(it.arqueacaoLiquida),
+    'e.cLocal': U(it.construcaoLocal), 'e.cInicio': dataBR(it.construcaoInicio), 'e.cFim': dataBR(it.construcaoFim), 'e.propulsao': U(it.propulsao),
+    'e.resp': U(it.responsavelTecnico), 'e.crea': U(it.crea),
+    'copro.nome': U(pr.coproprietarioNome), 'copro.doc': U(pr.coproprietarioDoc), 'copro.tel': U(pr.coproprietarioTelefone), 'copro.email': String(pr.coproprietarioEmail || '').toLowerCase(),
+    'comp.nome': U(pr.compradorNome), 'comp.doc': U(pr.compradorDoc), 'comp.tel': U(pr.compradorTelefone), 'comp.email': String(pr.compradorEmail || '').toLowerCase(),
+    'comp.rua': U(pr.compradorLogradouro), 'comp.num': U(pr.compradorNumero), 'comp.compl': U(pr.compradorComplemento), 'comp.bairro': U(pr.compradorBairro),
+    'comp.cidade': U(pr.compradorCidade), 'comp.cep': U(pr.compradorCep),
+    nome1: U(pr.nomeSugerido1), nome2: U(pr.nomeSugerido2), nome3: U(pr.nomeSugerido3), outros1: U(pr.outrosServicos), outros2: U(pr.outrosServicos2),
+  };
+  // motores: 1º na ficha da moto/embarcação, 2º e 3º em "motores"
+  const ms = [{ marca: it.motorMarca, potencia: it.motorPotencia, serie: it.motorSerie }, ...(it.motores || [])];
+  [0, 1, 2, 3].forEach(i => { const m = ms[i] || {}, n = i + 1, tem = !!(m.marca || m.potencia || m.serie);
+    v[`m${n}.marca`] = U(m.marca); v[`m${n}.pot`] = U(m.potencia) + (m.potencia && !/[a-z]/i.test(m.potencia) ? ' HP' : ''); v[`m${n}.serie`] = U(m.serie);
+    v[`xM${n}s`] = tem; v[`xM${n}n`] = !tem && i > 0 && !!(ms[0].marca); });
+  ['d', 'm', 'a'].forEach((p, i) => ['dataEm', 'nasc', 'chaEm', 'data', 'e.cInicio', 'e.cFim'].forEach(k => { const q = String(v[k] || '').split('/'); v[`${k}.${p}`] = q.length === 3 ? q[i] : ''; }));
+  // o que foi pedido (natureza e serviço do TIE)
+  const nat = U((tipo === 'moto' ? pr.naturezaBdmoto : pr.naturezaBsade) + ' ' + (pr.servicoTie || ''));
+  const tem = re => re.test(nat);
+  const tp = tem(/PROPRIET/), tj = tem(/JURISDI/);
+  Object.assign(v, {
+    xInsc: tem(/INSCRI/) && !tem(/CANCEL/), xCanc: tem(/CANCEL/), xTP: tp && !tj, xTJ: tj && !tp, xTPJ: tp && tj, xAtual: tem(/ATUALIZ|ALTERA/), xCert: tem(/CERTID/),
+    xNome: !!(pr.nomeSugerido1 || tem(/NOME/)), xRenov: tem(/RENOV/), xRenovSim: tem(/RENOV/) && /SIM/.test(U(pr.tieAlteracao)), xRenovNao: tem(/RENOV/) && /N[ÃA]O/.test(U(pr.tieAlteracao)),
+    x2via: tem(/2.? ?VIA|SEGUNDA/), xPerda: /PERDA/.test(U(pr.motivoSegundaVia)), xRoubo: /ROUB/.test(U(pr.motivoSegundaVia)), xExtravio: /EXTRAV/.test(U(pr.motivoSegundaVia)), xMau: /MAU|ESTADO/.test(U(pr.motivoSegundaVia)),
+    xAltEmb: tem(/DADOS.*EMBARCA|ALTERA.*EMBARCA/), xAltProp: tem(/DADOS.*PROPRIET|ALTERA.*PROPRIET/), xOutros: !!pr.outrosServicos, xMotor: tem(/MOTOR/),
+    xLicC: tem(/LICEN.*CONSTRU/), xLicA: tem(/LICEN.*ALTERA/), xLicR: tem(/RECLASSIF/),
+    xInterior: /INTERIOR/.test(U(it.areaNavegacao)), xCosteira: /COSTEIRA/.test(U(it.areaNavegacao)), xOceanica: /OCE/.test(U(it.areaNavegacao)), xTie: true,
+  });
+  const sit = String(o.sit != null && o.sit !== '' ? o.sit : (d.curso.sitCha || '0')); [0, 1, 2, 3].forEach(i => { v['xSit' + i] = sit === String(i); });
+  return v;
+}
+function oficial(id, tipo) {
+  return (d, o, e) => {
+    const v = valoresOficiais(d, o, e, tipo);
+    return OFICIAIS[id].map(h => folha(h.replace(/\{\{(x:)?([\w.]+)\}\}/g, (m, x, k) => x ? PX(!!v[k]) : `<b>${V(v[k])}</b>`), 'oficial'));
+  };
+}
+
+/* ---------- procuração (modelo da escola, texto livre) ---------- */
+function procuracao(d, o, e) {
+  const emp = e.empresa || {}, reps = (e.representantes || []).filter(r => r.ativo !== false && r.nome);
+  const ends = [d.rua + (d.num ? ', ' + d.num : ''), d.compl, d.bairro, [d.cidade, d.uf].filter(Boolean).join(' - '), d.cep ? 'CEP ' + d.cep : ''].filter(Boolean).join(', ');
+  const outorgados = reps.length
+    ? reps.map(r => `<b>${V(String(r.nome).toUpperCase())}</b>${r.cargo ? ', ' + esc(r.cargo) : ''}${r.rg ? ', RG ' + V(r.rg) : ''}${r.cpf ? ', CPF ' + V(r.cpf) : ''}`).join('; ')
+    : `<b>${V('', '(representante da escola)')}</b>`;
+  const empresa = emp.razao || emp.fantasia || e.nome;
+  const empEnd = [emp.endereco && (emp.endereco + (emp.numero ? ', ' + emp.numero : '')), emp.bairro, [emp.cidade, emp.uf].filter(Boolean).join(' - '), emp.cep ? 'CEP ' + emp.cep : ''].filter(Boolean).join(', ');
+  const it = itemDe(d, 'moto', o), emb = [it.nome, it.inscricao ? 'inscrição nº ' + it.inscricao : ''].filter(Boolean).join(', ');
+  const pd = partes(dataBR(o.data));
+  const p = (t, st = '') => `<p style="margin:0 0 11pt;text-align:justify;${st}">${t}</p>`;
+  return [folha(`<div class="corrido">` +
+    p('<b>PROCURAÇÃO PARTICULAR</b>', 'text-align:center;font-size:14pt;margin-bottom:24pt') +
+    p(`<b>OUTORGANTE:</b> <b>${V(d.nome)}</b>, ${V(d.nac)}, portador(a) da identidade nº ${V(d.ident)} ${V(d.orgao)}, inscrito(a) no CPF/CNPJ sob o nº ${V(d.cpf)}, residente e domiciliado(a) em ${V(ends)}, telefone ${V(d.cel)}, e-mail ${V(d.email)}.`) +
+    p(`<b>OUTORGADO(S):</b> ${outorgados}${empresa ? `, representante(s) de <b>${V(String(empresa).toUpperCase())}</b>${emp.cnpj || e.cnpj ? ', CNPJ ' + V(emp.cnpj || e.cnpj) : ''}${empEnd ? ', com sede em ' + V(empEnd) : ''}` : ''}, podendo agir em conjunto ou separadamente.`) +
+    p(`<b>PODERES:</b> representar o(a) outorgante perante a Capitania dos Portos, Delegacias e Agências da Marinha do Brasil, para requerer, acompanhar e retirar processos de inscrição, transferência de propriedade ou de jurisdição, cancelamento de inscrição, renovação e 2ª via do Título de Inscrição de Embarcação (TIE/TIEM), alteração de dados cadastrais, bem como a emissão, renovação e 2ª via da Carteira de Habilitação de Amador (CHA)${emb ? `, inclusive em relação à embarcação/moto aquática ${V(String(emb).toUpperCase())}` : ''}; podendo para tanto assinar requerimentos, boletins e declarações, prestar informações, apresentar e retirar documentos, pagar taxas e emolumentos, e praticar todos os demais atos necessários ao fiel cumprimento deste mandato.`) +
+    p(`Esta procuração é válida por ${V(o.validade || '1 (um) ano')} a contar da data de sua assinatura.`) +
+    p(`${V(o.local)}${o.uf ? ' - ' + V(o.uf) : ''}, ${pd ? `${+pd.d} de ${MESES[pd.m - 1].toLowerCase()} de ${pd.a}` : V(dataBR(o.data))}.`, 'text-align:right;margin-top:24pt') +
+    `<div style="margin:70pt auto 0;width:300pt;border-top:.6pt solid #000;text-align:center;padding-top:3pt">${V(d.nome)}<br><span style="font-size:10pt">Outorgante · firma reconhecida em cartório</span></div>` +
+    `</div>`, 'oficial')];
+}
+
 // ---------- catálogo ----------
 export const MODELOS = [
   { id: 'res', nome: 'Declaração de residência', sub: 'Anexo 2-I · NORMAM-211', fn: residencia },
   { id: 'pcha', nome: 'Declaração de extravio, furto, roubo ou dano da CHA', sub: 'Anexo 5-D · NORMAM-211', fn: perdaCHA },
-  { id: 'ptie', nome: 'Declaração de perda ou extravio do TIE', sub: 'Anexo 2-D · NORMAM-212', fn: perdaTIE },
+  { id: 'cha3d', nome: 'Declaração de extravio, furto, roubo ou dano da CHA de Motonauta', sub: 'Anexo 3-D · NORMAM-212', fn: oficial('cha3d', 'moto') },
   { id: 'ficha', nome: 'Ficha de inscrição de amador', sub: 'Capitania dos Portos do Paraná', fn: ficha },
   { id: 'req5h', nome: 'Requerimento (Arrais, Mestre, 2ª via)', sub: 'Anexo 5-H · NORMAM-211', fn: req5H },
   { id: 'req3a', nome: 'Requerimento do motonauta', sub: 'Anexo 3-A · NORMAM-212 · 2 páginas', fn: req3A },
   { id: 'at211', nome: 'Atestado de treinamento Arrais-Amador', sub: 'Anexo 5-E · NORMAM-211 · 3 páginas', fn: atestado211 },
   { id: 'at212', nome: 'Atestado de treinamento Motonauta', sub: 'Anexo 3-B · NORMAM-212 · 3 páginas', fn: atestado212 },
+  { id: 'req2a', nome: 'Requerimento de moto aquática (inscrição, transferência, TIE)', sub: 'Anexo 2-A · NORMAM-212', fn: oficial('req2a', 'moto'), grupo: 'moto' },
+  { id: 'bdmoto', nome: 'BDMOTO · Boletim de dados de moto aquática', sub: 'Anexo 2-B · NORMAM-212 · 2 páginas', fn: oficial('bdmoto', 'moto'), grupo: 'moto' },
+  { id: 'aut212', nome: 'Autorização de transferência de propriedade (moto aquática)', sub: 'Anexo 2-D · NORMAM-212 · 2 páginas', fn: oficial('aut212', 'moto'), grupo: 'moto' },
+  { id: 'com212', nome: 'Comunicação de transferência de propriedade (moto aquática)', sub: 'Anexo 2-E · NORMAM-212', fn: oficial('com212', 'moto'), grupo: 'moto' },
+  { id: 'ptie', nome: 'Declaração de perda ou extravio do TIE', sub: 'Anexo 2-D · NORMAM-212', fn: perdaTIE, grupo: 'moto' },
+  { id: 'bsade', nome: 'BSADE · Boletim simplificado de dados de embarcação', sub: 'Anexo 2-B · NORMAM-211', fn: oficial('bsade', 'barco'), grupo: 'barco' },
+  { id: 'req2c', nome: 'Requerimento de serviços para embarcação', sub: 'Anexo 2-C · NORMAM-211 · 2 páginas', fn: oficial('req2c', 'barco'), grupo: 'barco' },
+  { id: 'constr', nome: 'Declaração de construção', sub: 'Anexo 2-F · NORMAM-211 · 2 páginas', fn: oficial('constr', 'barco'), grupo: 'barco' },
+  { id: 'miuda', nome: 'Declaração de construção de embarcação miúda', sub: 'Anexo 2-J · NORMAM-211', fn: oficial('miuda', 'barco'), grupo: 'barco' },
+  { id: 'perda2h', nome: 'Declaração de perda ou extravio de documento (TIE de embarcação)', sub: 'Anexo 2-H · NORMAM-211', fn: oficial('perda2h', 'barco'), grupo: 'barco' },
+  { id: 'aut211', nome: 'Autorização de transferência de propriedade (embarcação)', sub: 'Anexo 2-K · NORMAM-211 · 2 páginas', fn: oficial('aut211', 'barco'), grupo: 'barco' },
+  { id: 'com211', nome: 'Comunicação de transferência de propriedade (embarcação)', sub: 'Anexo 2-I · NORMAM-211', fn: oficial('com211', 'barco'), grupo: 'barco' },
+  { id: 'proc', nome: 'Procuração particular para a Capitania', sub: 'Modelo da escola · outorga aos representantes', fn: procuracao, grupo: 'outros' },
 ];

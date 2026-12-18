@@ -37,3 +37,11 @@
   .folha:last-child{page-break-after:auto;break-after:auto}
   .folha .v{background:none!important}
 }
+
+/* formulários oficiais (NORMAM) gerados a partir do anexo */
+.folha.oficial .o{line-height:1.22}
+.folha.oficial .f{line-height:1.22;font-weight:700}
+.folha.oficial .f b{font-weight:700}
+.folha.oficial .fx{font:700 10pt/1.22 Arial,sans-serif}
+.folha.oficial .fx .px{display:inline-block;min-width:7pt;min-height:11pt;text-align:center;vertical-align:top}
+.folha .corrido{position:absolute;left:70pt;top:70pt;width:455pt;font:12pt/1.45 var(--t)}
