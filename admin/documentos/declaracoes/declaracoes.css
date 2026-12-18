@@ -44,4 +44,13 @@
 .folha.oficial .f b{font-weight:700}
 .folha.oficial .fx{font:700 10pt/1.22 Arial,sans-serif}
 .folha.oficial .fx .px{display:inline-block;min-width:7pt;min-height:11pt;text-align:center;vertical-align:top}
-.folha .corrido{position:absolute;left:70pt;top:70pt;width:455pt;font:12pt/1.45 var(--t)}
+.folha .procE{position:absolute;left:64pt;top:56pt;width:478pt;font:12pt/1.15 var(--t);text-align:justify}
+.folha .procE p{margin:0 0 13.8pt;white-space:normal}
+.folha .procE .t1,.folha .procE .t2{font-weight:700;font-size:14pt;text-align:center;margin-bottom:16pt}
+.folha .procE .reps{text-align:left}
+.folha .procE ul{margin:0 0 15pt;padding-left:36pt;font-family:var(--c);list-style:disc}
+.folha .procE li{margin:0 0 2.6pt}
+.folha .procE .rec{padding-left:36pt;font-family:var(--c)}
+.folha .procE .cal{font-family:var(--c)}
+.folha .procE .ass{margin-top:52pt;text-align:left}
+.folha.oficial .f.n,.folha.oficial .f.n b{font-weight:400}
