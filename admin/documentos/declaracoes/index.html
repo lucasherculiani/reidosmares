@@ -158,7 +158,7 @@
 
 <script type="module">
 import { configurado, auth, db, onAuthStateChanged, doc, getDoc, setDoc, getDocs, collection, serverTimestamp } from '/assets/js/firebase.js';
-import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=4';
+import { MODELOS, dadosCliente, opcoesIniciais, ESCOLA_PADRAO, CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido, esc } from '/admin/documentos/declaracoes/modelos.js?v=5';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2600); };
@@ -222,7 +222,7 @@ function desenharOpcoes() {
     <label class="lb">Serviço marcado (nenhum = do cadastro)</label>${chks('req3a.itens', Array.from({ length: 9 }, (_, i) => [i + 1, i + 1]), OPC.req3a.itens)}
     <label class="lb">“Declaro que conduzo ou já conduzi Moto Aquática”</label>${sel('req3a.cond', [['', '— do cadastro —'], ['1', 'Marcar com X'], ['0', 'Deixar sem X']], OPC.req3a.cond)}
     <label class="lb">Descrição do pedido (em branco = automática)</label><input type="text" data-opc="req3a.desc" value="${esc(OPC.req3a.desc)}" placeholder="Ex.: CONCESSÃO DE MOTONAUTA"></div>`;
-  if (MODELOS.some(m => ((m.grupo && m.id !== 'ptie') || m.id === 'cha3d') && selMod.has(m.id))) h += `<div class="opt"><h3>Formulários de moto aquática e embarcação</h3>
+  if (MODELOS.some(m => (m.grupo || m.id === 'cha3d') && selMod.has(m.id))) h += `<div class="opt"><h3>Formulários de moto aquática e embarcação</h3>
     <label class="lb">Qual moto ou embarcação do cliente</label>${sel('item', [['0', '1ª cadastrada'], ['1', '2ª cadastrada'], ['2', '3ª cadastrada']], OPC.item)}
     <p class="dica">Os dados de compra, comprador, co-proprietário, capitania e o serviço pedido vêm da aba “Transferência e serviços” do Leme.</p></div>`;
   if (selMod.has('cha3d') && !selMod.has('pcha')) h += `<div class="opt"><h3>Declaração da CHA de Motonauta (3-D)</h3><label class="lb">A CHA foi</label>${sel('pcha.sit', SITUACOES_CHA.map((s, i) => [i, s]), OPC.pcha.sit)}</div>`;

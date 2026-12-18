@@ -107,7 +107,7 @@ export function opcoesIniciais(id, d, e) {
     case 'req5h': return { ...base, itens: cu.req, ren: cu.ren, desc };
     case 'req3a': return { ...base, itens: cu.mta, cond: cu.conduz, alt6: cu.mta.includes('6') ? cu.cred : '', alt7: cu.mta.includes('7') ? cu.cred : '', desc: cu.desc || descricaoPedido(cu.cat, servs) || 'CONCESSÃO DE MOTONAUTA' };
     case 'pcha': return { ...base, sit: cu.sitCha };
-    case 'ptie': return { ...base, equip: d.equip[0] ? d.equip[0].id : '' };
+    case 'ptie': case 'ptiem': return { ...base, equip: (d.equip.find(q => q.tipo === '212') || d.equip[0] || {}).id || '', item: '0' };
     case 'at211': return { ...base, treino: iso, instr: '0', horas: '06' };
     case 'at212': return { ...base, treino: iso, instr: '0' };
     default: return OFICIAIS_IDS.has(id) || id === 'proc' ? { ...base, item: '0' } : base;
@@ -775,7 +775,8 @@ export const MODELOS = [
   { id: 'bdmoto', nome: 'BDMOTO · Boletim de dados de moto aquática', sub: 'Anexo 2-B · NORMAM-212 · modelo da escola', fn: daEscola('bdmoto', 'moto'), grupo: 'moto' },
   { id: 'aut212', nome: 'Autorização de transferência de propriedade (jet ski)', sub: 'Anexo 2-M · modelo da escola', fn: daEscola('aut212', 'moto'), grupo: 'moto' },
   { id: 'com212', nome: 'Comunicação de transferência de propriedade (moto aquática)', sub: 'Anexo 2-E · NORMAM-212', fn: oficial('com212', 'moto'), grupo: 'moto' },
-  { id: 'ptie', nome: 'Declaração de perda, roubo ou extravio do TIE', sub: 'Anexo 2-D · NORMAM-212 · modelo da escola', fn: daEscola('ptie', 'moto'), grupo: 'moto' },
+  { id: 'ptie', nome: 'Declaração de perda, roubo ou extravio do TIE (telefone e celular)', sub: 'Anexo 2-D · NORMAM-212 · modelo da escola', fn: daEscola('ptie', 'moto'), grupo: 'moto' },
+  { id: 'ptiem', nome: 'Declaração de perda, roubo ou extravio do TIEM (só celular)', sub: 'Anexo 2-D · NORMAM-212 · modelo da escola', fn: perdaTIE, grupo: 'moto' },
   { id: 'res212', nome: 'Declaração de residência (moto aquática)', sub: 'Anexo 2-I · NORMAM-212 · modelo da escola', fn: daEscola('res212', 'moto'), grupo: 'moto' },
   { id: 'bsade', nome: 'BSADE · Boletim simplificado de dados de embarcação', sub: 'Anexo 2-B · NORMAM-211', fn: oficial('bsade', 'barco'), grupo: 'barco' },
   { id: 'req2c', nome: 'Requerimento de serviços para embarcação', sub: 'Anexo 2-C · NORMAM-211 · 2 páginas', fn: oficial('req2c', 'barco'), grupo: 'barco' },

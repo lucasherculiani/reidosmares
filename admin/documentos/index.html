@@ -61,7 +61,7 @@ else onAuthStateChanged(auth, async u => {
     for (const c of mudados) await api.salvarCliente(c);
     document.getElementById('l-carregando').hidden = true;
     document.getElementById('lApp').hidden = false;
-    const { iniciarLeme } = await import('/admin/documentos/leme/app.js?v=4');
+    const { iniciarLeme } = await import('/admin/documentos/leme/app.js?v=5');
     await iniciarLeme({ api, clientes, avisos });
   } catch (e) {
     console.error(e);

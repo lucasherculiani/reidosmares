@@ -4,7 +4,7 @@
    ========================================================================= */
 import { vazio, completar, novoItemFrota, novoId, textoBusca, dataBR, dig } from './modelo.js?v=2';
 import { calcularVencimentos, htmlVencimentos, CSS_VENCIMENTOS } from './vencimentos.js?v=1';
-import { CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido } from '/admin/documentos/declaracoes/modelos.js?v=4';
+import { CATEGORIAS, SERVICOS_FICHA, SITUACOES_CHA, descricaoPedido } from '/admin/documentos/declaracoes/modelos.js?v=5';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
