@@ -54,3 +54,6 @@
 .folha .procE .cal{font-family:var(--c)}
 .folha .procE .ass{margin-top:52pt;text-align:left}
 .folha.oficial .f.n,.folha.oficial .f.n b{font-weight:400}
+.folha .bloco{white-space:normal;font:12pt/20.7pt var(--c);text-align:justify}
+.folha .bloco p{margin:0}
+.folha .bloco .dt,.folha .bloco .dt b{font-family:var(--t);font-weight:700}

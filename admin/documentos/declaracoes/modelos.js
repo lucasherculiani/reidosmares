@@ -5,8 +5,8 @@
    e os dados da escola (e) e devolve uma lista de páginas em HTML.
    ========================================================================= */
 
-import { OFICIAIS } from './oficiais.js?v=2';
-import { ESCOLA_MODELOS } from './modelos-escola.js?v=1';
+import { OFICIAIS } from './oficiais.js?v=3';
+import { ESCOLA_MODELOS } from './modelos-escola.js?v=2';
 
 export const MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
@@ -696,6 +696,8 @@ function valoresOficiais(d, o, e, tipo) {
     'comp.nome': U(pr.compradorNome), 'comp.doc': U(pr.compradorDoc), 'comp.tel': U(pr.compradorTelefone), 'comp.email': String(pr.compradorEmail || '').toLowerCase(),
     'comp.rua': U(pr.compradorLogradouro), 'comp.num': U(pr.compradorNumero), 'comp.compl': U(pr.compradorComplemento), 'comp.bairro': U(pr.compradorBairro),
     'comp.cidade': U(pr.compradorCidade), 'comp.cep': U(pr.compradorCep),
+    'e.compN': String(it.comprimento || '').trim().replace('.', ','),
+    endRua: [d.rua, d.num].filter(Boolean).join(' '), cidadeUfSp: [d.cidade, d.uf].filter(Boolean).join(' '),
     endNo: [d.rua + (d.num ? ' , nº ' + d.num : ''), d.compl].filter(Boolean).join(' - '), rep: d.rep || U((e.empresa || {}).fantasia) || 'REI DOS MARES',
     docTipo: String(d.cpf).replace(/\D/g, '').length > 11 ? 'CNPJ' : 'CPF', localDataSp: [localAss, dataDoc].filter(Boolean).join(' '),
     endRes1: [d.rua, d.num, d.compl].filter(Boolean).join(' '), endRes2: [d.bairro ? 'BAIRRO ' + d.bairro : '', d.cidade, d.uf, d.cep ? 'CEP ' + d.cep : ''].filter(Boolean).join(' '),
@@ -713,7 +715,7 @@ function valoresOficiais(d, o, e, tipo) {
   const tem = re => re.test(nat);
   const tp = tem(/PROPRIET/), tj = tem(/JURISDI/);
   Object.assign(v, {
-    xInsc: tem(/INSCRI/) && !tem(/CANCEL/), xCanc: tem(/CANCEL/), xTP: tp && !tj, xTJ: tj && !tp, xTPJ: tp && tj, xAtual: tem(/ATUALIZ|ALTERA/), xCert: tem(/CERTID/),
+    xInsc: tem(/INSCRI/) && !tem(/CANCEL/), xCanc: tem(/CANCEL/), xTP: tp && !tj, xTJ: tj && !tp, xTPJ: tp && tj, xTPb: tp, xTJb: tj, xAtual: tem(/ATUALIZ|ALTERA/), xCert: tem(/CERTID/),
     xNome: !!(pr.nomeSugerido1 || tem(/NOME/)), xRenov: tem(/RENOV/), xRenovSim: tem(/RENOV/) && /SIM/.test(U(pr.tieAlteracao)), xRenovNao: tem(/RENOV/) && /N[ÃA]O/.test(U(pr.tieAlteracao)),
     x2via: tem(/2.? ?VIA|SEGUNDA/), xPerda: /PERDA/.test(U(pr.motivoSegundaVia)), xRoubo: /ROUB/.test(U(pr.motivoSegundaVia)), xExtravio: /EXTRAV/.test(U(pr.motivoSegundaVia)), xMau: /MAU|ESTADO/.test(U(pr.motivoSegundaVia)),
     xAltEmb: tem(/DADOS.*EMBARCA|ALTERA.*EMBARCA/), xAltProp: tem(/DADOS.*PROPRIET|ALTERA.*PROPRIET/), xOutros: !!pr.outrosServicos, xMotor: tem(/MOTOR/),
@@ -778,8 +780,8 @@ export const MODELOS = [
   { id: 'ptie', nome: 'Declaração de perda, roubo ou extravio do TIE (telefone e celular)', sub: 'Anexo 2-D · NORMAM-212 · modelo da escola', fn: daEscola('ptie', 'moto'), grupo: 'moto' },
   { id: 'ptiem', nome: 'Declaração de perda, roubo ou extravio do TIEM (só celular)', sub: 'Anexo 2-D · NORMAM-212 · modelo da escola', fn: perdaTIE, grupo: 'moto' },
   { id: 'res212', nome: 'Declaração de residência (moto aquática)', sub: 'Anexo 2-I · NORMAM-212 · modelo da escola', fn: daEscola('res212', 'moto'), grupo: 'moto' },
-  { id: 'bsade', nome: 'BSADE · Boletim simplificado de dados de embarcação', sub: 'Anexo 2-B · NORMAM-211', fn: oficial('bsade', 'barco'), grupo: 'barco' },
-  { id: 'req2c', nome: 'Requerimento de serviços para embarcação', sub: 'Anexo 2-C · NORMAM-211 · 2 páginas', fn: oficial('req2c', 'barco'), grupo: 'barco' },
+  { id: 'bsade', nome: 'BSADE · Boletim simplificado de dados de embarcação', sub: 'Anexo 2-D · NORMAM-211 · modelo da escola', fn: daEscola('bsade', 'barco'), grupo: 'barco' },
+  { id: 'req2c', nome: 'Requerimento de serviços para embarcação', sub: 'Anexo 2-E · NORMAM-211 · modelo da escola', fn: daEscola('req2c', 'barco'), grupo: 'barco' },
   { id: 'constr', nome: 'Declaração de construção', sub: 'Anexo 2-F · NORMAM-211 · 2 páginas', fn: oficial('constr', 'barco'), grupo: 'barco' },
   { id: 'miuda', nome: 'Declaração de construção de embarcação miúda', sub: 'Anexo 2-J · NORMAM-211', fn: oficial('miuda', 'barco'), grupo: 'barco' },
   { id: 'perda2h', nome: 'Declaração de perda ou extravio de documento (TIE de embarcação)', sub: 'Anexo 2-H · NORMAM-211', fn: oficial('perda2h', 'barco'), grupo: 'barco' },
